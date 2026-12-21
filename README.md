@@ -10,6 +10,10 @@
   </p>
 
   <p>
+    <a href="https://vietanhnguyenkhac29-tech.github.io/CleanBox/">Website CleanBox</a>
+  </p>
+
+  <p>
     <img src="https://img.shields.io/badge/Phiên_bản-v1.0-0284C7?style=flat-square" alt="Version" />
     <img src="https://img.shields.io/badge/Hoạt_động-100%25_Offline-10B981?style=flat-square" alt="Offline Ready" />
     <img src="https://img.shields.io/badge/Xử_lý-Client--side-0EA5E9?style=flat-square" alt="Client-side" />
@@ -57,7 +61,7 @@ Mọi thao tác đều diễn ra trực tiếp trong bộ nhớ trình duyệt. 
 
 ## 🚀 Cách sử dụng nhanh
 
-1. Mở tệp `Cleanbox.html` trực tiếp bằng trình duyệt (Chrome, Edge, Safari, Firefox...).
+1. Mở tệp `index.html` trực tiếp bằng trình duyệt (Chrome, Edge, Safari, Firefox...).
 2. Chọn công cụ cần dùng ở thanh menu bên trái (trên máy tính) hoặc thanh tab phía trên (trên điện thoại).
 3. Dán văn bản hoặc kéo thả tệp tin vào khu vực làm việc.
 4. Bấm **Sao chép** hoặc **Lưu về máy** để nhận kết quả ngay lập tức.
