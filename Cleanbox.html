@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CleanBox — Hộp Công Cụ Xử Lý Text & File 100% Offline</title>
+  <meta name="description" content="CleanBox là bộ tiện ích xử lý văn bản, nén ảnh, đổi kích thước và gộp PDF chạy 100% cục bộ trên trình duyệt, sẵn sàng offline và không giới hạn dung lượng." />
+
+  <!-- Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            ocean: {
+              50: '#F0F7FF',
+              100: '#E0F2FE',
+              200: '#BAE6FD',
+              400: '#38BDF8',
+              500: '#0EA5E9',
+              600: '#0284C7',
+              700: '#0369A1',
+              900: '#0C4A6E',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- jsPDF CDN (có fallback in PDF sạch nếu mất mạng) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    html.dark {
+      color-scheme: dark;
+    }
+    body {
+      background-color: #F0F7FF;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(14, 165, 233, 0.12) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(2, 132, 199, 0.08) 0px, transparent 45%);
+      background-attachment: fixed;
+    }
+    html.dark body {
+      background-color: #0B1320;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(14, 165, 233, 0.14) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(2, 132, 199, 0.08) 0px, transparent 45%);
+    }
+
+    /* Ẩn thanh cuộn ngang trên mobile tab bar */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Hiệu ứng chuyển tab mượt 60fps */
+    .tool-panel {
+      display: none;
+      animation: panelFadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .tool-panel.active {
+      display: block;
+    }
+    @keyframes panelFadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Thanh trượt chất lượng ảnh */
+    input[type="range"] {
+      accent-color: #0284C7;
+    }
+    html.dark input[type="range"] {
+      accent-color: #38BDF8;
+    }
+
+    /* Chế độ in fallback cho Gộp PDF khi offline */
+    @media print {
+      body * { visibility: hidden; }
+      #print-pdf-area, #print-pdf-area * { visibility: visible; }
+      #print-pdf-area {
+        position: absolute;
+        inset: 0;
+        display: block !important;
+        background: #fff;
+      }
+      #print-pdf-area img {
+        max-width: 100%;
+        max-height: 98vh;
+        page-break-after: always;
+        display: block;
+        margin: 0 auto;
+      }
+    }
+  </style>
+</head>
+<body class="font-sans text-slate-900 dark:text-slate-100 antialiased min-h-screen flex flex-col selection:bg-sky-200 selection:text-sky-900 dark:selection:bg-sky-800 dark:selection:text-white">
+
+  <!-- ==================== TOP HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-[#0F1B2D]/90 backdrop-blur-md border-b border-blue-100 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Logo CleanBox -->
+      <a href="#" onclick="switchTool('text-cleaner'); return false;" class="flex items-center gap-3 group focus:outline-none">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-sky-700 flex items-center justify-center shadow-sm shadow-sky-600/25 group-hover:scale-[1.03] transition-transform">
+          <!-- SVG Logo: Hộp & Tia sáng tối giản -->
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+            <path d="m3.3 7 8.7 5 8.7-5"/>
+            <path d="M12 22V12"/>
+            <path d="M12 3v3" stroke="#BAE6FD"/>
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-lg tracking-tight text-slate-900 dark:text-white">CleanBox</span>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800">v1.0</span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">Xử lý Text & File sạch ngay trên trình duyệt</p>
+        </div>
+      </a>
+
+      <!-- Nhãn trạng thái & Công cụ phải -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Status Badges -->
+        <div class="hidden lg:flex items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/70">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            Sẵn sàng Offline
+          </span>
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800/70">
+            100% Client-side
+          </span>
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200 dark:bg-slate-800/70 dark:text-slate-300 dark:border-slate-700">
+            Không giới hạn dung lượng
+          </span>
+        </div>
+
+        <!-- Nút chuyển Dark/Light Mode -->
+        <button id="theme-toggle" type="button" aria-label="Chuyển chế độ Sáng/Tối" title="Chuyển chế độ Sáng/Tối"
+          class="w-10 h-10 rounded-xl border border-blue-100 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-sky-50 dark:hover:bg-slate-700 text-slate-600 dark:text-sky-300 flex items-center justify-center transition-colors">
+          <!-- Sun Icon (hiện khi Dark) -->
+          <svg id="icon-sun" class="w-5 h-5 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <!-- Moon Icon (hiện khi Light) -->
+          <svg id="icon-moon" class="w-5 h-5 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+
+        <!-- Avatar người dùng cục bộ -->
+        <div class="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl bg-sky-50/80 dark:bg-slate-800/80 border border-blue-100 dark:border-slate-700" title="Dữ liệu xử lý cục bộ trên thiết bị của bạn">
+          <div class="w-7 h-7 rounded-lg bg-sky-600/15 dark:bg-sky-400/15 text-sky-700 dark:text-sky-300 flex items-center justify-center">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+          </div>
+          <div class="hidden sm:block leading-tight">
+            <span class="block text-xs font-semibold text-slate-800 dark:text-slate-100">Thiết bị cục bộ</span>
+            <span class="block text-[10px] text-sky-600 dark:text-sky-400 font-medium">Không cần đăng nhập</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Thanh Tab cuộn ngang cho Mobile & Tablet nhỏ -->
+    <nav aria-label="Danh mục công cụ di động" class="lg:hidden border-t border-blue-100 dark:border-slate-800 bg-white/95 dark:bg-[#0F1B2D]/95">
+      <div class="flex items-center gap-1.5 px-4 py-2 overflow-x-auto no-scrollbar">
+        <button data-tool="text-cleaner" class="nav-btn mobile-tab shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors min-h-[40px]">Dọn rác văn bản</button>
+        <button data-tool="case-converter" class="nav-btn mobile-tab shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors min-h-[40px]">Chuyển kiểu chữ</button>
+        <button data-tool="quick-note" class="nav-btn mobile-tab shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors min-h-[40px]">Ghi chú (.txt)</button>
+        <button data-tool="image-compress" class="nav-btn mobile-tab shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors min-h-[40px]">Nén & Đổi đuôi ảnh</button>
+        <button data-tool="image-resize" class="nav-btn mobile-tab shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors min-h-[40px]">Đổi kích thước ảnh</button>
+        <button data-tool="image-to-pdf" class="nav-btn mobile-tab shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors min-h-[40px]">Gộp ảnh thành PDF</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <div class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- SIDEBAR TRÁI (Desktop) -->
+    <aside class="hidden lg:flex lg:col-span-3 flex-col gap-5 sticky top-24">
+      <nav aria-label="Danh mục công cụ" class="bg-white dark:bg-[#111C2E] rounded-2xl border border-blue-100 dark:border-slate-800 p-3 shadow-sm shadow-sky-900/5">
+        <!-- Nhóm 1: Văn bản -->
+        <div class="mb-4">
+          <div class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Văn bản</div>
+          <div class="space-y-1 mt-1">
+            <button data-tool="text-cleaner" class="nav-btn desktop-nav w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+              <span>Dọn rác văn bản</span>
+            </button>
+            <button data-tool="case-converter" class="nav-btn desktop-nav w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/></svg>
+              <span>Chuyển kiểu chữ</span>
+            </button>
+            <button data-tool="quick-note" class="nav-btn desktop-nav w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+              <span>Ghi chú nhanh (.txt)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Nhóm 2: Ảnh & File -->
+        <div>
+          <div class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Ảnh &amp; File</div>
+          <div class="space-y-1 mt-1">
+            <button data-tool="image-compress" class="nav-btn desktop-nav w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+              <span>Nén &amp; Đổi đuôi ảnh</span>
+            </button>
+            <button data-tool="image-resize" class="nav-btn desktop-nav w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+              <span>Đổi kích thước ảnh</span>
+            </button>
+            <button data-tool="image-to-pdf" class="nav-btn desktop-nav w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M2 15h10"/><path d="m9 18 3-3-3-3"/></svg>
+              <span>Gộp ảnh thành PDF</span>
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Thẻ cam kết riêng tư -->
+      <div class="bg-white dark:bg-[#111C2E] rounded-2xl border border-blue-100 dark:border-slate-800 p-4 text-xs text-slate-600 dark:text-slate-400 leading-relaxed shadow-sm shadow-sky-900/5">
+        <div class="flex items-center gap-2 font-semibold text-sky-700 dark:text-sky-400 mb-1.5">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Riêng tư tuyệt đối</span>
+        </div>
+        <p>Mọi thao tác xử lý diễn ra trực tiếp trong bộ nhớ trình duyệt. Không tải file lên máy chủ, không lưu lịch sử và không giới hạn dung lượng.</p>
+      </div>
+    </aside>
+
+    <!-- KHU VỰC LÀM VIỆC CHÍNH -->
+    <main class="lg:col-span-9 min-w-0">
+
+      <!-- ==================== 1. DỌN RÁC VĂN BẢN ==================== -->
+      <section id="panel-text-cleaner" class="tool-panel active bg-white dark:bg-[#111C2E] rounded-2xl border border-blue-100 dark:border-slate-800 p-5 sm:p-6 shadow-sm shadow-sky-900/5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-blue-50 dark:border-slate-800">
+          <div>
+            <h1 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Dọn rác văn bản</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Sửa lỗi xuống dòng khi copy từ PDF, xóa khoảng trắng thừa và chuẩn hóa văn bản.</p>
+          </div>
+          <div class="flex items-center gap-2 self-start sm:self-center">
+            <span id="cleaner-stats" class="font-mono tabular-nums text-xs font-medium px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+              0 từ • 0 ký tự • 0 dòng
+            </span>
+          </div>
+        </div>
+
+        <!-- Tùy chọn dọn dẹp -->
+        <div class="flex flex-wrap items-center gap-2 py-4">
+          <button type="button" onclick="applyTextClean('pdf')" class="px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white transition-colors shadow-sm shadow-sky-600/20">
+            Gộp dòng lỗi PDF
+          </button>
+          <button type="button" onclick="applyTextClean('spaces')" class="px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/60 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 transition-colors">
+            Xóa khoảng trắng thừa
+          </button>
+          <button type="button" onclick="applyTextClean('emptyLines')" class="px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/60 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 transition-colors">
+            Xóa dòng trống
+          </button>
+          <button type="button" onclick="applyTextClean('noAccents')" class="px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/60 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 transition-colors">
+            Bỏ dấu tiếng Việt
+          </button>
+          <button type="button" onclick="applyTextClean('all')" class="px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 transition-colors">
+            Dọn toàn bộ nhanh
+          </button>
+
+          <label class="ml-auto inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-400 cursor-pointer select-none py-1">
+            <input id="cleaner-mono-toggle" type="checkbox" class="rounded border-slate-300 text-sky-600 focus:ring-sky-500" />
+            <span>Font Monospace</span>
+          </label>
+        </div>
+
+        <!-- Khung nhập văn bản -->
+        <textarea id="cleaner-input" rows="10" placeholder="Dán văn bản cần làm sạch vào đây (Ctrl + V)..."
+          class="w-full rounded-xl border border-blue-200 dark:border-slate-700 bg-slate-50/60 dark:bg-[#0B1320] p-4 text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/40 focus:border-sky-500 transition-shadow resize-y"></textarea>
+
+        <!-- Thanh nút hành động -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mt-4 pt-4 border-t border-blue-50 dark:border-slate-800">
+          <button type="button" onclick="clearField('cleaner-input', updateCleanerStats)" class="px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors">
+            Xóa trắng
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="downloadTextFrom('cleaner-input', 'van-ban-sach.txt')" class="px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-slate-700 hover:bg-sky-50 dark:hover:bg-slate-700 transition-colors">
+              Tải .txt
+            </button>
+            <button type="button" onclick="copyTextFrom('cleaner-input')" class="px-5 py-2 min-h-[40px] rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white shadow-sm shadow-sky-600/20 transition-colors">
+              Sao chép kết quả
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. CHUYỂN KIỂU CHỮ ==================== -->
+      <section id="panel-case-converter" class="tool-panel bg-white dark:bg-[#111C2E] rounded-2xl border border-blue-100 dark:border-slate-800 p-5 sm:p-6 shadow-sm shadow-sky-900/5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-blue-50 dark:border-slate-800">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Chuyển kiểu chữ</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Đổi nhanh định dạng chữ hoa, chữ thường, tiêu đề hoặc camelCase kèm thống kê trực tiếp.</p>
+          </div>
+          <span id="case-stats" class="font-mono tabular-nums text-xs font-medium px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 self-start sm:self-center">
+            0 từ • 0 ký tự
+          </span>
+        </div>
+
+        <div class="flex flex-wrap gap-2 py-4">
+          <button type="button" onclick="convertCase('upper')" class="px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white transition-colors">IN HOA</button>
+          <button type="button" onclick="convertCase('lower')" class="px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/60 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 transition-colors">in thường</button>
+          <button type="button" onclick="convertCase('title')" class="px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/60 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 transition-colors">Viết Hoa Đầu Từ</button>
+          <button type="button" onclick="convertCase('camel')" class="px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold font-mono bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/60 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 transition-colors">camelCase</button>
+        </div>
+
+        <textarea id="case-input" rows="10" placeholder="Nhập hoặc dán đoạn văn bản cần chuyển đổi kiểu chữ..."
+          class="w-full rounded-xl border border-blue-200 dark:border-slate-700 bg-slate-50/60 dark:bg-[#0B1320] p-4 text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/40 focus:border-sky-500 resize-y"></textarea>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 mt-4 pt-4 border-t border-blue-50 dark:border-slate-800">
+          <button type="button" onclick="clearField('case-input', updateCaseStats)" class="px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors">
+            Xóa trắng
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="downloadTextFrom('case-input', 'chuyen-kieu-chu.txt')" class="px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-slate-700 hover:bg-sky-50 dark:hover:bg-slate-700 transition-colors">
+              Tải .txt
+            </button>
+            <button type="button" onclick="copyTextFrom('case-input')" class="px-5 py-2 min-h-[40px] rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white shadow-sm shadow-sky-600/20 transition-colors">
+              Sao chép
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. GHI CHÚ NHANH (.TXT) ==================== -->
+      <section id="panel-quick-note" class="tool-panel bg-white dark:bg-[#111C2E] rounded-2xl border border-blue-100 dark:border-slate-800 p-5 sm:p-6 shadow-sm shadow-sky-900/5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-blue-50 dark:border-slate-800">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Ghi chú nhanh (.txt)</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Soạn thảo văn bản thuần không dính định dạng ẩn, tự động lưu cục bộ trên trình duyệt.</p>
+          </div>
+          <span id="note-save-status" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 self-start sm:self-center">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            Đã lưu tự động
+          </span>
+        </div>
+
+        <div class="mt-4">
+          <input id="note-filename" type="text" value="ghi-chu-cleanbox" placeholder="Tên file khi tải về..."
+            class="w-full sm:w-72 mb-3 px-3.5 py-2 rounded-xl border border-blue-200 dark:border-slate-700 bg-slate-50/60 dark:bg-[#0B1320] text-xs font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/40 focus:border-sky-500" />
+          <textarea id="note-input" rows="12" placeholder="Bắt đầu viết ghi chú của bạn... Nội dung tự lưu ngay khi gõ."
+            class="w-full rounded-xl border border-blue-200 dark:border-slate-700 bg-slate-50/60 dark:bg-[#0B1320] p-4 text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/40 focus:border-sky-500 resize-y"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 mt-4 pt-4 border-t border-blue-50 dark:border-slate-800">
+          <button type="button" onclick="clearQuickNote()" class="px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors">
+            Xóa ghi chú
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="copyTextFrom('note-input')" class="px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-slate-700 hover:bg-sky-50 dark:hover:bg-slate-700 transition-colors">
+              Sao chép
+            </button>
+            <button type="button" onclick="downloadQuickNote()" class="px-5 py-2 min-h-[40px] rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white shadow-sm shadow-sky-600/20 transition-colors">
+              Tải file .txt
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 4. NÉN & ĐỔI ĐUÔI ẢNH ==================== -->
+      <section id="panel-image-compress" class="tool-panel bg-white dark:bg-[#111C2E] rounded-2xl border border-blue-100 dark:border-slate-800 p-5 sm:p-6 shadow-sm shadow-sky-900/5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-blue-50 dark:border-slate-800">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Nén &amp; Đổi đuôi ảnh</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Kéo thả nhiều ảnh hoặc dán trực tiếp (Ctrl+V), giảm dung lượng và chuyển sang WebP/JPG/PNG.</p>
+          </div>
+          <span class="text-xs font-medium px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 self-start sm:self-center">
+            Canvas API • Không giới hạn dung lượng
+          </span>
+        </div>
+
+        <!-- Cài đặt nén -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 py-4">
+          <div class="p-3.5 rounded-xl bg-sky-50/60 dark:bg-[#0B1320] border border-blue-100 dark:border-slate-800">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
+              <label for="compress-quality">Chất lượng ảnh</label>
+              <span id="compress-quality-val" class="font-mono tabular-nums text-sky-700 dark:text-sky-400">80%</span>
+            </div>
+            <input id="compress-quality" type="range" min="50" max="100" value="80" class="w-full cursor-pointer" />
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-sky-50/60 dark:bg-[#0B1320] border border-blue-100 dark:border-slate-800 flex flex-col justify-center">
+            <label for="compress-format" class="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Định dạng xuất</label>
+            <select id="compress-format" class="w-full rounded-lg border border-blue-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/40">
+              <option value="image/webp">WebP (Nhẹ nhất, khuyên dùng)</option>
+              <option value="image/jpeg">JPG (Tương thích phổ biến)</option>
+              <option value="image/png">PNG (Giữ nền trong suốt)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Dropzone -->
+        <div id="compress-dropzone" tabindex="0" role="button" aria-label="Chọn hoặc kéo thả ảnh để nén"
+          class="border-2 border-dashed border-sky-300 dark:border-sky-800 hover:border-sky-500 dark:hover:border-sky-500 bg-sky-50/40 dark:bg-[#0B1320]/70 rounded-2xl p-8 text-center cursor-pointer transition-colors">
+          <input id="compress-file-input" type="file" accept="image/*" multiple class="hidden" />
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-sky-100 dark:bg-sky-950 text-sky-600 dark:text-sky-400 flex items-center justify-center mb-3">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">Chạm để chọn ảnh hoặc kéo thả vào đây</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Hỗ trợ nhiều ảnh cùng lúc hoặc dán nhanh bằng Ctrl + V</p>
+        </div>
+
+        <!-- Danh sách ảnh đã nén -->
+        <div id="compress-actions" class="hidden flex items-center justify-between mt-5 mb-3">
+          <span id="compress-count" class="text-xs font-semibold text-slate-600 dark:text-slate-400">0 ảnh đã xử lý</span>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="recompressAll()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 hover:bg-sky-100 transition-colors">
+              Áp dụng cài đặt mới
+            </button>
+            <button type="button" onclick="clearCompressList()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors">
+              Xóa tất cả
+            </button>
+          </div>
+        </div>
+        <div id="compress-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ==================== 5. ĐỔI KÍCH THƯỚC ẢNH ==================== -->
+      <section id="panel-image-resize" class="tool-panel bg-white dark:bg-[#111C2E] rounded-2xl border border-blue-100 dark:border-slate-800 p-5 sm:p-6 shadow-sm shadow-sky-900/5">
+        <div class="pb-4 border-b border-blue-50 dark:border-slate-800">
+          <h2 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Đổi kích thước ảnh</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Thu phóng ảnh theo kích thước pixel mong muốn, tự động khóa tỷ lệ để không bị méo hình.</p>
+        </div>
+
+        <!-- Chọn ảnh -->
+        <div id="resize-dropzone" tabindex="0" role="button" aria-label="Chọn ảnh để đổi kích thước"
+          class="mt-4 border-2 border-dashed border-sky-300 dark:border-sky-800 hover:border-sky-500 bg-sky-50/40 dark:bg-[#0B1320]/70 rounded-2xl p-6 text-center cursor-pointer transition-colors">
+          <input id="resize-file-input" type="file" accept="image/*" class="hidden" />
+          <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">Chọn 1 ảnh từ thiết bị hoặc kéo thả vào đây</p>
+          <p id="resize-original-info" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Chưa có ảnh nào được chọn</p>
+        </div>
+
+        <!-- Bảng chỉnh kích thước -->
+        <div id="resize-controls" class="hidden mt-5 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div>
+              <label for="resize-width" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Chiều rộng (px)</label>
+              <input id="resize-width" type="number" min="1" class="w-full font-mono tabular-nums px-3.5 py-2.5 rounded-xl border border-blue-200 dark:border-slate-700 bg-slate-50/60 dark:bg-[#0B1320] text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/40" />
+            </div>
+            <div>
+              <label for="resize-height" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Chiều cao (px)</label>
+              <input id="resize-height" type="number" min="1" class="w-full font-mono tabular-nums px-3.5 py-2.5 rounded-xl border border-blue-200 dark:border-slate-700 bg-slate-50/60 dark:bg-[#0B1320] text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/40" />
+            </div>
+            <label class="inline-flex items-center gap-2.5 px-3.5 py-2.5 min-h-[42px] rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 text-xs font-semibold text-sky-800 dark:text-sky-300 cursor-pointer select-none">
+              <input id="resize-lock-ratio" type="checkbox" checked class="rounded border-sky-300 text-sky-600 focus:ring-sky-500" />
+              <span>Khóa tỷ lệ gốc</span>
+            </label>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-xl bg-slate-50 dark:bg-[#0B1320] border border-blue-100 dark:border-slate-800">
+            <img id="resize-preview" alt="Xem trước ảnh" class="max-h-40 rounded-lg border border-blue-100 dark:border-slate-700 object-contain bg-white dark:bg-slate-900" />
+            <div class="flex flex-col sm:items-end gap-2 w-full sm:w-auto">
+              <select id="resize-format" class="w-full sm:w-44 rounded-xl border border-blue-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold">
+                <option value="image/png">Xuất PNG</option>
+                <option value="image/jpeg">Xuất JPG</option>
+                <option value="image/webp">Xuất WebP</option>
+              </select>
+              <button type="button" onclick="exportResizedImage()" class="w-full sm:w-auto px-5 py-2.5 min-h-[42px] rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white shadow-sm shadow-sky-600/20 transition-colors">
+                Xuất &amp; Lưu ảnh về máy
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 6. GỘP ẢNH THÀNH PDF ==================== -->
+      <section id="panel-image-to-pdf" class="tool-panel bg-white dark:bg-[#111C2E] rounded-2xl border border-blue-100 dark:border-slate-800 p-5 sm:p-6 shadow-sm shadow-sky-900/5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-blue-50 dark:border-slate-800">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Gộp ảnh thành PDF</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Chọn nhiều ảnh tài liệu, sắp xếp thứ tự trang và xuất thành 1 file PDF gọn gàng.</p>
+          </div>
+          <select id="pdf-page-mode" class="rounded-xl border border-blue-200 dark:border-slate-700 bg-sky-50/70 dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-sky-800 dark:text-sky-300 self-start sm:self-center">
+            <option value="a4">Khổ giấy A4 (Canh giữa)</option>
+            <option value="fit">Vừa khít kích thước ảnh</option>
+          </select>
+        </div>
+
+        <div id="pdf-dropzone" tabindex="0" role="button" aria-label="Chọn nhiều ảnh để gộp thành PDF"
+          class="mt-4 border-2 border-dashed border-sky-300 dark:border-sky-800 hover:border-sky-500 bg-sky-50/40 dark:bg-[#0B1320]/70 rounded-2xl p-7 text-center cursor-pointer transition-colors">
+          <input id="pdf-file-input" type="file" accept="image/*" multiple class="hidden" />
+          <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">Chạm để thêm ảnh vào tài liệu PDF</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Có thể chọn nhiều ảnh cùng lúc và đổi thứ tự bên dưới</p>
+        </div>
+
+        <div id="pdf-list" class="mt-4 space-y-2.5"></div>
+
+        <div id="pdf-actions" class="hidden flex flex-wrap items-center justify-between gap-3 mt-5 pt-4 border-t border-blue-50 dark:border-slate-800">
+          <button type="button" onclick="clearPdfList()" class="px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-rose-600 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors">
+            Xóa danh sách
+          </button>
+          <button type="button" onclick="exportMergedPdf()" class="px-5 py-2.5 min-h-[42px] rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white shadow-sm shadow-sky-600/20 transition-colors">
+            Xuất file PDF
+          </button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="mt-auto border-t border-blue-100 dark:border-slate-800 bg-white/85 dark:bg-[#0F1B2D]/85">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
+      <div class="flex items-center gap-2.5">
+        <div class="w-6 h-6 rounded-lg bg-sky-600 flex items-center justify-center text-white">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg>
+        </div>
+        <span class="font-bold text-slate-800 dark:text-slate-200">CleanBox v1.0</span>
+        <span class="hidden sm:inline text-slate-300 dark:text-slate-700">•</span>
+        <span>100% xử lý cục bộ trên thiết bị — File không bao giờ rời khỏi máy</span>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button type="button" onclick="togglePwaModal(true)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 font-semibold hover:bg-sky-100 transition-colors">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          Hướng dẫn cài Offline / PWA
+        </button>
+        <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-semibold hover:border-sky-300 hover:text-sky-700 transition-colors">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11.02 11.02 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+          GitHub Repo
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL HƯỚNG DẪN OFFLINE / PWA ==================== -->
+  <div id="pwa-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="pwa-modal-title">
+    <div class="bg-white dark:bg-[#111C2E] rounded-2xl border border-blue-100 dark:border-slate-700 max-w-md w-full p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="pwa-modal-title" class="text-base font-bold text-slate-900 dark:text-white">Cài CleanBox dùng Offline</h3>
+        <button type="button" onclick="togglePwaModal(false)" aria-label="Đóng" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500">✕</button>
+      </div>
+      <div class="space-y-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+        <p><strong class="text-sky-700 dark:text-sky-400">Trên điện thoại Android (Chrome):</strong> Bấm biểu tượng <span class="font-mono font-semibold">⋮</span> ở góc trên phải → chọn <strong>Thêm vào màn hình chính</strong>.</p>
+        <p><strong class="text-sky-700 dark:text-sky-400">Trên iPhone / iPad (Safari):</strong> Bấm nút <strong>Chia sẻ</strong> ở thanh dưới → chọn <strong>Thêm vào Màn hình chính</strong>.</p>
+        <p><strong class="text-sky-700 dark:text-sky-400">Trên máy tính:</strong> Bạn có thể lưu trực tiếp file HTML này về máy hoặc bấm biểu tượng cài đặt trên thanh địa chỉ trình duyệt để mở như ứng dụng độc lập.</p>
+      </div>
+      <button type="button" onclick="togglePwaModal(false)" class="mt-5 w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition-colors">
+        Đã hiểu
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast thông báo -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-slate-900 dark:bg-sky-500 text-white dark:text-slate-950 text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+  <!-- Vùng in ẩn dự phòng cho Gộp PDF khi không có mạng -->
+  <div id="print-pdf-area" class="hidden"></div>
+
+  <script>
+    /* =====================================================================
+       1. KHỞI TẠO THEME (LIGHT/DARK) & ĐIỀU HƯỚNG CÔNG CỤ
+       ===================================================================== */
+    const htmlEl = document.documentElement;
+    const savedTheme = localStorage.getItem('cleanbox-theme');
+    if (savedTheme === 'dark') htmlEl.classList.add('dark');
+
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const isDark = htmlEl.classList.toggle('dark');
+      localStorage.setItem('cleanbox-theme', isDark ? 'dark' : 'light');
+    });
+
+    let currentTool = 'text-cleaner';
+    function switchTool(toolId) {
+      currentTool = toolId;
+      document.querySelectorAll('.tool-panel').forEach(p => p.classList.remove('active'));
+      const target = document.getElementById('panel-' + toolId);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tool === toolId;
+        if (btn.classList.contains('desktop-nav')) {
+          btn.className = isActive
+            ? 'nav-btn desktop-nav w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors text-left bg-sky-50 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800'
+            : 'nav-btn desktop-nav w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left text-slate-600 dark:text-slate-400 hover:bg-sky-50/60 dark:hover:bg-slate-800/70 border border-transparent';
+        } else {
+          btn.className = isActive
+            ? 'nav-btn mobile-tab shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors min-h-[40px] bg-sky-600 text-white shadow-sm'
+            : 'nav-btn mobile-tab shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors min-h-[40px] bg-sky-50/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-blue-100 dark:border-slate-700';
+        }
+      });
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTool(btn.dataset.tool));
+    });
+    switchTool('text-cleaner');
+
+    /* =====================================================================
+       2. TIỆN ÍCH CHUNG: TOAST, COPY, TẢI FILE, MODAL
+       ===================================================================== */
+    let toastTimer;
+    function showToast(message) {
+      const el = document.getElementById('toast');
+      el.textContent = message;
+      el.classList.remove('opacity-0', 'translate-y-2');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+      }, 2200);
+    }
+
+    function copyTextFrom(elementId) {
+      const el = document.getElementById(elementId);
+      if (!el.value.trim()) {
+        showToast('Chưa có nội dung để sao chép');
+        return;
+      }
+      el.select();
+      el.setSelectionRange(0, el.value.length);
+      try {
+        document.execCommand('copy');
+        showToast('Đã sao chép vào bộ nhớ tạm');
+      } catch {
+        showToast('Không thể sao chép tự động');
+      }
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function downloadTextFrom(elementId, filename) {
+      const text = document.getElementById(elementId).value;
+      if (!text.trim()) {
+        showToast('Chưa có nội dung để tải xuống');
+        return;
+      }
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      downloadBlob(blob, filename);
+      showToast('Đã lưu file ' + filename);
+    }
+
+    function clearField(elementId, callback) {
+      document.getElementById(elementId).value = '';
+      if (callback) callback();
+      showToast('Đã xóa trắng');
+    }
+
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    function togglePwaModal(show) {
+      document.getElementById('pwa-modal').classList.toggle('hidden', !show);
+    }
+
+    /* =====================================================================
+       3. MODULE 1: DỌN RÁC VĂN BẢN
+       ===================================================================== */
+    const cleanerInput = document.getElementById('cleaner-input');
+    const cleanerStats = document.getElementById('cleaner-stats');
+
+    function updateCleanerStats() {
+      const val = cleanerInput.value;
+      const words = val.trim() ? val.trim().split(/\s+/).length : 0;
+      const chars = val.length;
+      const lines = val ? val.split(/\r?\n/).length : 0;
+      cleanerStats.textContent = `${words} từ • ${chars} ký tự • ${lines} dòng`;
+    }
+    cleanerInput.addEventListener('input', updateCleanerStats);
+
+    document.getElementById('cleaner-mono-toggle').addEventListener('change', (e) => {
+      cleanerInput.classList.toggle('font-mono', e.target.checked);
+    });
+
+    function removeVietnameseAccents(str) {
+      return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+    }
+
+    function applyTextClean(mode) {
+      let text = cleanerInput.value;
+      if (!text) {
+        showToast('Vui lòng dán văn bản trước');
+        return;
+      }
+      if (mode === 'pdf' || mode === 'all') {
+        text = text.replace(/\r\n/g, '\n').replace(/([^\n])\n([^\n])/g, '$1 $2');
+      }
+      if (mode === 'spaces' || mode === 'all') {
+        text = text.replace(/[ \t]+/g, ' ').split('\n').map(l => l.trim()).join('\n');
+      }
+      if (mode === 'emptyLines' || mode === 'all') {
+        text = text.replace(/^\s*[\r\n]/gm, '').trim();
+      }
+      if (mode === 'noAccents') {
+        text = removeVietnameseAccents(text);
+      }
+      cleanerInput.value = text;
+      updateCleanerStats();
+      showToast('Đã làm sạch văn bản');
+    }
+
+    /* =====================================================================
+       4. MODULE 2: CHUYỂN KIỂU CHỮ
+       ===================================================================== */
+    const caseInput = document.getElementById('case-input');
+    const caseStats = document.getElementById('case-stats');
+
+    function updateCaseStats() {
+      const val = caseInput.value;
+      const words = val.trim() ? val.trim().split(/\s+/).length : 0;
+      caseStats.textContent = `${words} từ • ${val.length} ký tự`;
+    }
+    caseInput.addEventListener('input', updateCaseStats);
+
+    function convertCase(type) {
+      let val = caseInput.value;
+      if (!val.trim()) {
+        showToast('Vui lòng nhập văn bản');
+        return;
+      }
+      if (type === 'upper') val = val.toUpperCase();
+      if (type === 'lower') val = val.toLowerCase();
+      if (type === 'title') {
+        val = val.toLowerCase().replace(/(^|\s)\S/g, l => l.toUpperCase());
+      }
+      if (type === 'camel') {
+        const clean = removeVietnameseAccents(val).replace(/[^a-zA-Z0-9\s]/g, ' ').trim();
+        val = clean.split(/\s+/).map((w, i) =>
+          i === 0 ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
+        ).join('');
+      }
+      caseInput.value = val;
+      updateCaseStats();
+      showToast('Đã chuyển đổi kiểu chữ');
+    }
+
+    /* =====================================================================
+       5. MODULE 3: GHI CHÚ NHANH (.TXT)
+       ===================================================================== */
+    const noteInput = document.getElementById('note-input');
+    const noteStatus = document.getElementById('note-save-status');
+    noteInput.value = localStorage.getItem('cleanbox-quick-note') || '';
+
+    let noteSaveTimer;
+    noteInput.addEventListener('input', () => {
+      noteStatus.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Đang lưu...';
+      clearTimeout(noteSaveTimer);
+      noteSaveTimer = setTimeout(() => {
+        localStorage.setItem('cleanbox-quick-note', noteInput.value);
+        noteStatus.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Đã lưu tự động';
+      }, 300);
+    });
+
+    function clearQuickNote() {
+      noteInput.value = '';
+      localStorage.removeItem('cleanbox-quick-note');
+      showToast('Đã xóa ghi chú');
+    }
+
+    function downloadQuickNote() {
+      const rawName = (document.getElementById('note-filename').value || 'ghi-chu-cleanbox').trim();
+      const filename = rawName.endsWith('.txt') ? rawName : rawName + '.txt';
+      downloadTextFrom('note-input', filename);
+    }
+
+    /* =====================================================================
+       6. MODULE 4: NÉN & ĐỔI ĐUÔI ẢNH (CANVAS API)
+       ===================================================================== */
+    const compressDropzone = document.getElementById('compress-dropzone');
+    const compressFileInput = document.getElementById('compress-file-input');
+    const compressQuality = document.getElementById('compress-quality');
+    const compressQualityVal = document.getElementById('compress-quality-val');
+    const compressFormat = document.getElementById('compress-format');
+    const compressListEl = document.getElementById('compress-list');
+    const compressActionsEl = document.getElementById('compress-actions');
+    const compressCountEl = document.getElementById('compress-count');
+
+    let compressedItems = [];
+
+    compressQuality.addEventListener('input', () => {
+      compressQualityVal.textContent = compressQuality.value + '%';
+    });
+
+    compressDropzone.addEventListener('click', () => compressFileInput.click());
+    compressDropzone.addEventListener('dragover', (e) => { e.preventDefault(); compressDropzone.classList.add('border-sky-500', 'bg-sky-100/50'); });
+    compressDropzone.addEventListener('dragleave', () => compressDropzone.classList.remove('border-sky-500', 'bg-sky-100/50'));
+    compressDropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      compressDropzone.classList.remove('border-sky-500', 'bg-sky-100/50');
+      handleCompressFiles(e.dataTransfer.files);
+    });
+    compressFileInput.addEventListener('change', (e) => {
+      handleCompressFiles(e.target.files);
+      compressFileInput.value = '';
+    });
+
+    // Hỗ trợ dán ảnh Ctrl+V khi đang ở tab Nén ảnh
+    window.addEventListener('paste', (e) => {
+      if (currentTool !== 'image-compress') return;
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      const files = [];
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const f = item.getAsFile();
+          if (f) files.push(f);
+        }
+      }
+      if (files.length) handleCompressFiles(files);
+    });
+
+    function compressSingleImage(file, quality, mimeType) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const srcUrl = URL.createObjectURL(file);
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+          const ctx = canvas.getContext('2d');
+          if (mimeType === 'image/jpeg') {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+          }
+          ctx.drawImage(img, 0, 0);
+          URL.revokeObjectURL(srcUrl);
+          canvas.toBlob((blob) => {
+            if (!blob) return reject(new Error('Không thể nén ảnh'));
+            const ext = mimeType === 'image/webp' ? 'webp' : mimeType === 'image/png' ? 'png' : 'jpg';
+            const baseName = file.name.replace(/\.[^/.]+$/, '') || 'anh-cleanbox';
+            resolve({
+              id: Date.now() + Math.random(),
+              file,
+              blob,
+              outputName: `${baseName}.${ext}`,
+              originalSize: file.size,
+              newSize: blob.size,
+              ext: ext.toUpperCase()
+            });
+          }, mimeType, quality);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(srcUrl);
+          reject(new Error('Lỗi đọc ảnh'));
+        };
+        img.src = srcUrl;
+      });
+    }
+
+    async function handleCompressFiles(fileList) {
+      const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+      if (!files.length) return;
+      const quality = parseInt(compressQuality.value, 10) / 100;
+      const mimeType = compressFormat.value;
+      for (const file of files) {
+        try {
+          const result = await compressSingleImage(file, quality, mimeType);
+          compressedItems.unshift(result);
+        } catch {
+          showToast('Lỗi xử lý ảnh: ' + file.name);
+        }
+      }
+      renderCompressList();
+      showToast(`Đã nén xong ${files.length} ảnh`);
+    }
+
+    async function recompressAll() {
+      if (!compressedItems.length) return;
+      const quality = parseInt(compressQuality.value, 10) / 100;
+      const mimeType = compressFormat.value;
+      const updated = [];
+      for (const item of compressedItems) {
+        const res = await compressSingleImage(item.file, quality, mimeType);
+        updated.push(res);
+      }
+      compressedItems = updated;
+      renderCompressList();
+      showToast('Đã áp dụng cài đặt nén mới');
+    }
+
+    function clearCompressList() {
+      compressedItems = [];
+      renderCompressList();
+    }
+
+    function downloadCompressedItem(id) {
+      const item = compressedItems.find(i => i.id === id);
+      if (item) {
+        downloadBlob(item.blob, item.outputName);
+        showToast('Đang tải ' + item.outputName);
+      }
+    }
+
+    function renderCompressList() {
+      compressActionsEl.classList.toggle('hidden', compressedItems.length === 0);
+      compressCountEl.textContent = `${compressedItems.length} ảnh đã xử lý`;
+      compressListEl.innerHTML = compressedItems.map(item => {
+        const savedPct = Math.round((1 - item.newSize / item.originalSize) * 100);
+        const pctBadge = savedPct >= 0
+          ? `<span class="text-emerald-600 dark:text-emerald-400 font-bold">-${savedPct}%</span>`
+          : `<span class="text-amber-600 dark:text-amber-400 font-bold">+${Math.abs(savedPct)}%</span>`;
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50/80 dark:bg-[#0B1320] border border-blue-100 dark:border-slate-800">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">${item.outputName}</div>
+              <div class="flex items-center gap-2 mt-1 text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                <span>${formatBytes(item.originalSize)} → <strong class="text-slate-800 dark:text-slate-200">${formatBytes(item.newSize)}</strong></span>
+                ${pctBadge}
+                <span class="px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 font-sans font-semibold">${item.ext}</span>
+              </div>
+            </div>
+            <button type="button" onclick="downloadCompressedItem(${item.id})" class="shrink-0 px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white transition-colors">
+              Lưu về máy
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =====================================================================
+       7. MODULE 5: ĐỔI KÍCH THƯỚC ẢNH
+       ===================================================================== */
+    const resizeDropzone = document.getElementById('resize-dropzone');
+    const resizeFileInput = document.getElementById('resize-file-input');
+    const resizeControls = document.getElementById('resize-controls');
+    const resizeWidthInput = document.getElementById('resize-width');
+    const resizeHeightInput = document.getElementById('resize-height');
+    const resizeLockRatio = document.getElementById('resize-lock-ratio');
+    const resizePreview = document.getElementById('resize-preview');
+    const resizeOriginalInfo = document.getElementById('resize-original-info');
+
+    let resizeImageObj = null;
+    let resizeOriginalName = 'anh-resized';
+    let resizeRatio = 1;
+
+    resizeDropzone.addEventListener('click', () => resizeFileInput.click());
+    resizeDropzone.addEventListener('dragover', (e) => e.preventDefault());
+    resizeDropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      if (e.dataTransfer.files[0]) loadResizeImage(e.dataTransfer.files[0]);
+    });
+    resizeFileInput.addEventListener('change', (e) => {
+      if (e.target.files[0]) loadResizeImage(e.target.files[0]);
+      resizeFileInput.value = '';
+    });
+
+    function loadResizeImage(file) {
+      if (!file.type.startsWith('image/')) return;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        resizeImageObj = img;
+        resizeOriginalName = file.name.replace(/\.[^/.]+$/, '');
+        resizeRatio = img.naturalWidth / img.naturalHeight;
+        resizeWidthInput.value = img.naturalWidth;
+        resizeHeightInput.value = img.naturalHeight;
+        resizePreview.src = url;
+        resizeOriginalInfo.textContent = `${file.name} (${img.naturalWidth} × ${img.naturalHeight} px • ${formatBytes(file.size)})`;
+        resizeControls.classList.remove('hidden');
+      };
+      img.src = url;
+    }
+
+    resizeWidthInput.addEventListener('input', () => {
+      if (resizeLockRatio.checked && resizeWidthInput.value > 0) {
+        resizeHeightInput.value = Math.max(1, Math.round(resizeWidthInput.value / resizeRatio));
+      }
+    });
+    resizeHeightInput.addEventListener('input', () => {
+      if (resizeLockRatio.checked && resizeHeightInput.value > 0) {
+        resizeWidthInput.value = Math.max(1, Math.round(resizeHeightInput.value * resizeRatio));
+      }
+    });
+
+    function exportResizedImage() {
+      if (!resizeImageObj) return;
+      const w = parseInt(resizeWidthInput.value, 10);
+      const h = parseInt(resizeHeightInput.value, 10);
+      if (!w || !h || w <= 0 || h <= 0) {
+        showToast('Kích thước không hợp lệ');
+        return;
+      }
+      const mimeType = document.getElementById('resize-format').value;
+      const ext = mimeType === 'image/webp' ? 'webp' : mimeType === 'image/jpeg' ? 'jpg' : 'png';
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (mimeType === 'image/jpeg') {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, w, h);
+      }
+      ctx.drawImage(resizeImageObj, 0, 0, w, h);
+      canvas.toBlob((blob) => {
+        if (blob) {
+          downloadBlob(blob, `${resizeOriginalName}-${w}x${h}.${ext}`);
+          showToast(`Đã xuất ảnh ${w} × ${h} px`);
+        }
+      }, mimeType, 0.92);
+    }
+
+    /* =====================================================================
+       8. MODULE 6: GỘP ẢNH THÀNH PDF
+       ===================================================================== */
+    const pdfDropzone = document.getElementById('pdf-dropzone');
+    const pdfFileInput = document.getElementById('pdf-file-input');
+    const pdfListEl = document.getElementById('pdf-list');
+    const pdfActionsEl = document.getElementById('pdf-actions');
+
+    let pdfImages = [];
+
+    pdfDropzone.addEventListener('click', () => pdfFileInput.click());
+    pdfDropzone.addEventListener('dragover', (e) => e.preventDefault());
+    pdfDropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      handlePdfFiles(e.dataTransfer.files);
+    });
+    pdfFileInput.addEventListener('change', (e) => {
+      handlePdfFiles(e.target.files);
+      pdfFileInput.value = '';
+    });
+
+    function readFileAsDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePdfFiles(fileList) {
+      const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+      for (const file of files) {
+        const dataUrl = await readFileAsDataURL(file);
+        pdfImages.push({ id: Date.now() + Math.random(), name: file.name, size: file.size, dataUrl });
+      }
+      renderPdfList();
+    }
+
+    function movePdfItem(index, dir) {
+      const target = index + dir;
+      if (target < 0 || target >= pdfImages.length) return;
+      [pdfImages[index], pdfImages[target]] = [pdfImages[target], pdfImages[index]];
+      renderPdfList();
+    }
+
+    function removePdfItem(index) {
+      pdfImages.splice(index, 1);
+      renderPdfList();
+    }
+
+    function clearPdfList() {
+      pdfImages = [];
+      renderPdfList();
+    }
+
+    function renderPdfList() {
+      pdfActionsEl.classList.toggle('hidden', pdfImages.length === 0);
+      pdfListEl.innerHTML = pdfImages.map((item, idx) => `
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50/80 dark:bg-[#0B1320] border border-blue-100 dark:border-slate-800">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-6 h-6 shrink-0 rounded-lg bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 font-mono text-xs font-bold flex items-center justify-center">${idx + 1}</span>
+            <img src="${item.dataUrl}" alt="${item.name}" class="w-10 h-10 rounded-lg object-cover border border-blue-100 dark:border-slate-700 shrink-0" />
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">${item.name}</div>
+              <div class="text-[11px] font-mono text-slate-500">${formatBytes(item.size)}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="movePdfItem(${idx}, -1)" aria-label="Lên" class="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-sky-50 dark:hover:bg-slate-800 text-xs">↑</button>
+            <button type="button" onclick="movePdfItem(${idx}, 1)" aria-label="Xuống" class="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-sky-50 dark:hover:bg-slate-800 text-xs">↓</button>
+            <button type="button" onclick="removePdfItem(${idx})" aria-label="Xóa" class="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 hover:text-rose-600 text-xs">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function exportMergedPdf() {
+      if (!pdfImages.length) {
+        showToast('Vui lòng thêm ít nhất 1 ảnh');
+        return;
+      }
+
+      // Nếu jsPDF sẵn sàng, tạo và tải file PDF trực tiếp
+      if (window.jspdf && window.jspdf.jsPDF) {
+        const { jsPDF } = window.jspdf;
+        const mode = document.getElementById('pdf-page-mode').value;
+        let doc = null;
+
+        for (let i = 0; i < pdfImages.length; i++) {
+          const img = await new Promise((res) => {
+            const el = new Image();
+            el.onload = () => res(el);
+            el.src = pdfImages[i].dataUrl;
+          });
+
+          if (mode === 'fit') {
+            const pxToMm = 0.264583;
+            const wMm = img.naturalWidth * pxToMm;
+            const hMm = img.naturalHeight * pxToMm;
+            const orient = wMm > hMm ? 'l' : 'p';
+            if (i === 0) {
+              doc = new jsPDF({ orientation: orient, unit: 'mm', format: [wMm, hMm] });
+            } else {
+              doc.addPage([wMm, hMm], orient);
+            }
+            doc.addImage(pdfImages[i].dataUrl, 'JPEG', 0, 0, wMm, hMm);
+          } else {
+            if (i === 0) doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+            else doc.addPage('a4', 'p');
+            const pageW = doc.internal.pageSize.getWidth();
+            const pageH = doc.internal.pageSize.getHeight();
+            const margin = 10;
+            const maxW = pageW - margin * 2;
+            const maxH = pageH - margin * 2;
+            const ratio = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+            const drawW = img.naturalWidth * ratio;
+            const drawH = img.naturalHeight * ratio;
+            const x = (pageW - drawW) / 2;
+            const y = (pageH - drawH) / 2;
+            doc.addImage(pdfImages[i].dataUrl, 'JPEG', x, y, drawW, drawH);
+          }
+        }
+
+        doc.save('cleanbox-merged.pdf');
+        showToast('Đã xuất file cleanbox-merged.pdf');
+      } else {
+        // Fallback in PDF sạch khi mất mạng hoàn toàn
+        const printArea = document.getElementById('print-pdf-area');
+        printArea.innerHTML = pdfImages.map(i => `<img src="${i.dataUrl}" />`).join('');
+        showToast('Đang mở hộp thoại Lưu dưới dạng PDF...');
+        setTimeout(() => window.print(), 200);
+      }
+    }
+  </script>
+</body>
+</html>
