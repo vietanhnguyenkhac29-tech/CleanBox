@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cleanbox-cache-v3.1';
+const CACHE_NAME = 'cleanbox-cache-v3.2.0';
 const CORE_ASSETS = [
   './',
   './index.html',

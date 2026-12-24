@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CleanBox v3.0 — Nhóm 1: Công cụ Văn bản (8 công cụ)
+   CleanBox v3.2.0 — Nhóm 1: Công cụ Văn bản (8 công cụ)
    ========================================================================== */
 (function () {
   "use strict";
@@ -715,7 +715,7 @@
     });
     document.getElementById("diff-sample")?.addEventListener("click", () => {
       document.getElementById("diff-old").value = "Xin chào CleanBox v2.0\nHỗ trợ 15 công cụ cơ bản\nDùng Tailwind CDN trực tuyến\nMiễn phí 100%";
-      document.getElementById("diff-new").value = "Xin chào CleanBox v3.0\nHỗ trợ 24 công cụ chuyên nghiệp\nChạy 100% Offline không cần CDN\nMiễn phí 100%\nCó thêm VietQR và Che mờ ảnh!";
+      document.getElementById("diff-new").value = "Xin chào CleanBox v3.2.0\nHỗ trợ 24 công cụ chuyên nghiệp\nChạy 100% Offline không cần CDN\nMiễn phí 100%\nCó thêm VietQR và Che mờ ảnh!";
       runTextDiff();
     });
     document.getElementById("diff-clear")?.addEventListener("click", () => {

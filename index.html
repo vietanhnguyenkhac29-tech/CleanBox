@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <title>
-      CleanBox v3.0 — Hộp Công Cụ Xử Lý Text &amp; File 100% Offline
+      CleanBox v3.2.0 — Hộp Công Cụ Xử Lý Text &amp; File 100% Offline
     </title>
     <meta
       name="description"
@@ -35,7 +35,7 @@
     <!-- ==================== HEADER ==================== -->
     <header class="app-header">
       <div class="header-inner">
-        <div style="display: flex; align-items: center; gap: 8px; min-width: 0">
+        <div class="header-left">
           <button
             id="mobile-menu-btn"
             type="button"
@@ -83,14 +83,9 @@
                 height="36"
               />
             </div>
-            <div>
+            <div class="brand-text">
               <div class="brand-title">
-                CleanBox
-                <span
-                  class="pill pill-primary"
-                  style="padding: 1px 7px; font-size: 10px"
-                  >v3.0</span
-                >
+                CleanBox <span class="brand-ver">v3.2.0</span>
               </div>
               <div class="brand-sub"></div>
             </div>
@@ -191,20 +186,81 @@
         <!-- 0. HOME BENTO OVERVIEW -->
         <section id="panel-home" class="tool-panel plain-panel active">
           <div class="hero-banner">
-            <h1 class="hero-title">
-              CleanBox v3.0 — Bộ công cụ sạch dùng hằng ngày
-            </h1>
-            <p class="hero-sub">
-              24 tiện ích xử lý văn bản, hình ảnh, PDF, QR/VietQR, JSON/CSV, mã
-              hóa và tệp ZIP — đóng gói hoàn toàn cục bộ, mở là chạy ngay cả khi
-              mất Internet.
-            </p>
-            <div class="hero-chips">
-              <span class="hero-chip">✓ Không quảng cáo</span>
-              <span class="hero-chip">✓ Offline 100%</span>
-              <span class="hero-chip">✓ Dán ảnh Ctrl+V mọi nơi</span>
-              <span class="hero-chip">✓ Tìm nhanh Ctrl+K</span>
+            <div class="hero-content">
+              <span class="hero-eyebrow"
+                >✦ 100% Cục bộ • Zero CDN • Không quảng cáo</span
+              >
+              <h1 class="hero-title">CleanBox — Hộp công cụ sạch hằng ngày</h1>
+              <p class="hero-sub">
+                24 tiện ích xử lý văn bản, hình ảnh, PDF, QR/VietQR, JSON/CSV,
+                mã hóa và tệp ZIP — chạy mượt trên mọi màn hình, mở ngay cả khi
+                mất mạng.
+              </p>
+              <button type="button" class="hero-search-btn" data-open-cmd="1">
+                <span
+                  style="
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                    min-width: 0;
+                    overflow: hidden;
+                    white-space: nowrap;
+                    text-overflow: ellipsis;
+                  "
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#0284c7"
+                    stroke-width="2.2"
+                  >
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                  Tìm nhanh công cụ (VietQR, PDF, che mờ...)
+                </span>
+                <span class="kbd">Ctrl K</span>
+              </button>
+              <div class="hero-chips">
+                <span class="hero-chip">✓ Offline 100%</span>
+                <span class="hero-chip">✓ Dán ảnh Ctrl+V</span>
+                <span class="hero-chip">✓ Riêng tư tuyệt đối</span>
+              </div>
             </div>
+            <div class="hero-visual">
+              <div class="hero-logo-ring">
+                <img
+                  src="./assets/icon-192.png"
+                  alt="CleanBox"
+                  width="102"
+                  height="102"
+                />
+              </div>
+              <span
+                style="font-size: 11px; font-weight: 700; opacity: 0.92"
+              >v3.2.0 • Aurora Edition</span>
+            </div>
+          </div>
+          <div
+            id="home-cat-tabs"
+            class="cat-tabs no-scrollbar"
+            role="tablist"
+            aria-label="Lọc nhóm công cụ"
+          >
+            <button type="button" class="cat-tab active" data-cat-filter="all">
+              Tất cả <span class="cat-tab-count">24</span>
+            </button>
+            <button type="button" class="cat-tab" data-cat-filter="text">
+              Văn bản <span class="cat-tab-count">8</span>
+            </button>
+            <button type="button" class="cat-tab" data-cat-filter="image">
+              Ảnh &amp; PDF <span class="cat-tab-count">9</span>
+            </button>
+            <button type="button" class="cat-tab" data-cat-filter="util">
+              Tiện ích <span class="cat-tab-count">7</span>
+            </button>
           </div>
           <div id="home-dynamic"></div>
         </section>
@@ -2675,7 +2731,10 @@
     <!-- ==================== FOOTER ==================== -->
     <footer class="app-footer">
       <div class="footer-inner">
-        <div><strong>CleanBox v3.0</strong></div>
+        <div>
+          <strong>CleanBox v3.2.0</strong> • 24 công cụ cục bộ • Zero CDN • Aurora
+          UI
+        </div>
         <div class="btn-group">
           <button
             type="button"
@@ -2696,22 +2755,89 @@
       </div>
     </footer>
 
-    <!-- Mobile Bottom Navigation -->
+    <!-- Mobile Floating Glass Bottom Dock -->
     <nav class="mobile-bottom-nav" aria-label="Điều hướng nhanh di động">
       <button type="button" class="bottom-nav-btn active" data-bnav="home">
-        ⌂<span>Trang chủ</span>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+          <polyline points="9 22 9 12 15 12 15 22" />
+        </svg>
+        <span>Trang chủ</span>
       </button>
       <button type="button" class="bottom-nav-btn" data-bnav="text">
-        ¶<span>Văn bản</span>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path
+            d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+          />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="8" y1="13" x2="16" y2="13" />
+          <line x1="8" y1="17" x2="13" y2="17" />
+        </svg>
+        <span>Văn bản</span>
       </button>
       <button type="button" class="bottom-nav-btn" data-bnav="image">
-        ▣<span>Ảnh &amp; PDF</span>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect width="18" height="18" x="3" y="3" rx="3" />
+          <circle cx="9" cy="9" r="2" />
+          <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
+        </svg>
+        <span>Ảnh/PDF</span>
       </button>
       <button type="button" class="bottom-nav-btn" data-bnav="util">
-        ⊞<span>Tiện ích</span>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect width="7" height="7" x="3" y="3" rx="1.5" />
+          <rect width="7" height="7" x="14" y="3" rx="1.5" />
+          <rect width="7" height="7" x="14" y="14" rx="1.5" />
+          <rect width="7" height="7" x="3" y="14" rx="1.5" />
+        </svg>
+        <span>Tiện ích</span>
       </button>
       <button type="button" class="bottom-nav-btn" data-bnav="search">
-        ⌕<span>Tìm kiếm</span>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <span>Tìm kiếm</span>
       </button>
     </nav>
 
@@ -2807,7 +2933,7 @@
           <strong>Chia sẻ</strong> →
           <strong>Thêm vào Màn hình chính</strong>.<br />
           <strong>Máy tính:</strong> Bấm biểu tượng cài đặt trên thanh địa chỉ,
-          hoặc tải repo về và mở trực tiếp <code>index.html</code> (v3.0 không
+          hoặc tải repo về và mở trực tiếp <code>index.html</code> (v3.2.0 không
           cần Internet hay CDN!).
         </p>
         <button

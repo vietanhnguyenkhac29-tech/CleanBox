@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CleanBox v3.0 — Core Engine (Shared Helpers, Router, Storage, Zip, UI)
+   CleanBox v3.2.0 — Core Engine (Shared Helpers, Router, Storage, Zip, UI)
    ========================================================================== */
 (function () {
   "use strict";
@@ -636,6 +636,8 @@
 
   function updateThemeIcon() {
     const isDark = document.documentElement.classList.contains("dark");
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute("content", isDark ? "#070E1C" : "#EEF4FC");
     const btn = document.getElementById("theme-toggle");
     if (!btn) return;
     btn.innerHTML = isDark
@@ -739,32 +741,46 @@
     if (drawNav) drawNav.innerHTML = buildNavMarkup(drawQ);
   }
 
+  let homeCatFilter = "all";
+
   function renderHome() {
     const root = document.getElementById("home-dynamic");
     if (!root) return;
-    const pinnedList = state.pinned.map((id) => TOOLS.find((t) => t.id === id)).filter(Boolean);
-    const recentList = state.recent.map((id) => TOOLS.find((t) => t.id === id)).filter(Boolean);
+    document.querySelectorAll("#home-cat-tabs [data-cat-filter]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.catFilter === homeCatFilter);
+    });
 
-    const cardHtml = (t) => `
-      <button type="button" class="tool-card" data-tool="${t.id}" data-cat="${t.cat}">
+    const cardHtml = (t) => {
+      const isPinned = state.pinned.includes(t.id);
+      return `
+      <div class="tool-card" role="button" tabindex="0" data-tool="${t.id}" data-cat="${t.cat}">
         <div class="tool-card-top">
           <div class="tool-card-icon">${svg(t.icon, 18)}</div>
-          ${t.badge ? `<span class="tool-card-badge">${escapeHtml(t.badge)}</span>` : ""}
+          <div class="tool-card-actions">
+            ${t.badge ? `<span class="tool-card-badge">${escapeHtml(t.badge)}</span>` : ""}
+            <button type="button" class="card-pin-btn ${isPinned ? "pinned" : ""}" data-pin="${t.id}" title="${isPinned ? "Bỏ ghim" : "Ghim yêu thích"}" aria-label="Ghim ${escapeHtml(t.name)}">${svg("star", 13)}</button>
+          </div>
         </div>
         <div class="tool-card-name">${escapeHtml(t.name)}</div>
         <div class="tool-card-desc">${escapeHtml(t.desc)}</div>
-      </button>`;
+      </div>`;
+    };
 
     let html = "";
-    if (pinnedList.length) {
-      html += `<div class="section-heading"><h3>★ Công cụ đã ghim</h3><span class="text-xs text-muted">Bấm ★ ở menu trái để ghim nhanh</span></div>`;
-      html += `<div class="bento-grid">${pinnedList.map(cardHtml).join("")}</div>`;
+    if (homeCatFilter === "all") {
+      const pinnedList = state.pinned.map((id) => TOOLS.find((t) => t.id === id)).filter(Boolean);
+      const recentList = state.recent.map((id) => TOOLS.find((t) => t.id === id)).filter(Boolean);
+      if (pinnedList.length) {
+        html += `<div class="section-heading"><h3>★ Công cụ đã ghim</h3><span class="text-xs text-muted">Chạm ★ để ghim / bỏ ghim</span></div>`;
+        html += `<div class="bento-grid">${pinnedList.map(cardHtml).join("")}</div>`;
+      }
+      if (recentList.length) {
+        html += `<div class="section-heading"><h3>↺ Dùng gần đây</h3></div>`;
+        html += `<div class="bento-grid">${recentList.map(cardHtml).join("")}</div>`;
+      }
     }
-    if (recentList.length) {
-      html += `<div class="section-heading"><h3>↺ Dùng gần đây</h3></div>`;
-      html += `<div class="bento-grid">${recentList.map(cardHtml).join("")}</div>`;
-    }
-    ["text", "image", "util"].forEach((cat) => {
+    const cats = homeCatFilter === "all" ? ["text", "image", "util"] : [homeCatFilter];
+    cats.forEach((cat) => {
       const list = TOOLS.filter((t) => t.cat === cat);
       html += `<div class="section-heading"><h3><span class="nav-group-dot cat-${cat}"></span> ${CAT_LABELS[cat]} <span class="pill">${list.length}</span></h3></div>`;
       html += `<div class="bento-grid">${list.map(cardHtml).join("")}</div>`;
@@ -893,6 +909,17 @@
 
     // Delegate click cho nav item, pin button, home bento cards
     document.addEventListener("click", (e) => {
+      const catBtn = e.target.closest("[data-cat-filter]");
+      if (catBtn) {
+        homeCatFilter = catBtn.dataset.catFilter;
+        renderHome();
+        return;
+      }
+      const openCmdBtn = e.target.closest("[data-open-cmd]");
+      if (openCmdBtn) {
+        openCmdPalette();
+        return;
+      }
       const pinBtn = e.target.closest("[data-pin]");
       if (pinBtn) {
         togglePin(pinBtn.dataset.pin, e);
@@ -924,6 +951,14 @@
         e.target.classList.add("hidden");
       }
       if (e.target.id === "mobile-drawer") closeDrawer();
+    });
+
+    // Keyboard Enter/Space cho các thẻ công cụ role="button" ở Trang chủ
+    document.addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("tool-card")) {
+        e.preventDefault();
+        switchTool(e.target.dataset.tool);
+      }
     });
 
     document.getElementById("sidebar-search")?.addEventListener("input", renderNav);

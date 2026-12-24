@@ -13,7 +13,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/Phiên_bản-v3.0-0284C7?style=flat-square" alt="Version" />
+    <img src="https://img.shields.io/badge/Phiên_bản-v3.2.0-0284C7?style=flat-square" alt="Version" />
     <img src="https://img.shields.io/badge/Hoạt_động-100%25_Offline-10B981?style=flat-square" alt="Offline Ready" />
     <img src="https://img.shields.io/badge/CDN-Zero_CDN-0D9488?style=flat-square" alt="Zero CDN" />
     <img src="https://img.shields.io/badge/Xử_lý-Client--side-0EA5E9?style=flat-square" alt="Client-side" />
@@ -25,15 +25,16 @@
 
 ## ✨ Giới thiệu
 
-**CleanBox v3.0** là bộ hộp công cụ web đa năng chạy hoàn toàn cục bộ trên trình duyệt — **không cần Internet, không phụ thuộc CDN bên thứ ba, không quảng cáo và không gửi dữ liệu ra máy chủ**.
+**CleanBox v3.2.0** là bộ hộp công cụ web đa năng chạy hoàn toàn cục bộ trên trình duyệt — **không cần Internet, không phụ thuộc CDN bên thứ ba, không quảng cáo và không gửi dữ liệu ra máy chủ**.
 
 Toàn bộ giao diện CSS, thư viện PDF (`jsPDF`), thư viện QR (`QRCodeJS`) và biểu tượng PWA đều được đóng gói cục bộ trong repo. Bạn có thể mở trực tiếp `index.html` hoặc cài như ứng dụng PWA để dùng ngay cả khi mất mạng.
 
 ---
 
-## 🎯 Điểm mới nổi bật ở v3.0
+## 🎯 Điểm mới nổi bật ở v3.2.0
 
-- **Offline 100% thật sự (Zero CDN):** Đã loại bỏ hoàn toàn Tailwind Play CDN, Google Fonts và CDN ngoài; toàn bộ asset được đóng gói local trong `assets/` và `vendor/` và pre-cache bởi `sw.js` (`cleanbox-cache-v3`).
+- **Offline 100% thật sự (Zero CDN):** Đã loại bỏ hoàn toàn Tailwind Play CDN, Google Fonts và CDN ngoài; toàn bộ asset được đóng gói local trong `assets/` và `vendor/` và pre-cache bởi `sw.js` (`cleanbox-cache-v3.2.0`).
+- **Giao diện Celestial Aurora &amp; Responsive hoàn chỉnh:** Phối màu đa lớp đồng bộ theo logo mới (Azure / Indigo / Glacial Teal), Glassmorphism, Bento Grid 2 cột trên điện thoại, Floating Glass Bottom Dock (icon SVG + `safe-area`), chống zoom iOS Safari (`16px` input trên mobile).
 - **Kiến trúc module hóa sạch sẽ:** Tách khỏi file monolith 5.000 dòng thành các module rõ ràng (`js/core.js`, `js/tools-text.js`, `js/tools-image.js`, `js/tools-util.js`, `assets/styles.css`), loại bỏ toàn bộ inline `onclick`/`oninput`.
 - **UI/UX hiện đại &amp; trực quan:**
   - **Trang chủ Bento Grid** với mục **Đã ghim (★)** và **Dùng gần đây (↺)**.
@@ -95,7 +96,7 @@ CleanBox/
 ├── index.html              # App shell sạch (không CDN, không inline JS)
 ├── favicon.ico             # Favicon chuẩn cho trình duyệt
 ├── manifest.json           # Cấu hình PWA (PNG 96/180/192/512)
-├── sw.js                   # Service Worker v3.1 (pre-cache toàn bộ asset local)
+├── sw.js                   # Service Worker v3.2.0 (pre-cache toàn bộ asset local)
 ├── README.md
 ├── assets/
 │   ├── styles.css          # Design system thuần CSS + Dark Mode + Responsive
@@ -124,11 +125,11 @@ CleanBox/
 5. Bấm **★** bên cạnh tên công cụ ở menu trái để ghim vào đầu danh sách.
 
 ### Khôi phục phiên bản trước (Git)
-Trước khi nâng cấp lên v3.0, trạng thái v2.0 đã được sao lưu ở tag `v2.0-backup`:
+Trước khi nâng cấp lên v3.2.0, các phiên bản trước đã được sao lưu ở tag `v2.0-backup` và `v3.0-backup`:
 ```bash
+git checkout v3.0-backup
+# hoặc bản v2.0:
 git checkout v2.0-backup
-# hoặc tạo nhánh xem lại:
-git switch -c restore-v2 v2.0-backup
 ```
 
 ---
