@@ -1,15 +1,26 @@
-const CACHE_NAME = 'cleanbox-cache-v2';
+const CACHE_NAME = 'cleanbox-cache-v3.1';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './manifest.json'
+  './favicon.ico',
+  './manifest.json',
+  './assets/styles.css',
+  './assets/favicon-96x96.png',
+  './assets/apple-touch-icon.png',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
+  './vendor/jspdf.umd.min.js',
+  './vendor/qrcode.min.js',
+  './js/core.js',
+  './js/tools-text.js',
+  './js/tools-image.js',
+  './js/tools-util.js'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -25,26 +36,38 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
   event.respondWith(
-    caches.match(event.request).then((cached) => {
+    caches.match(req).then((cached) => {
       if (cached) {
-        fetch(event.request)
+        // Stale-while-revalidate cho tài nguyên nội bộ
+        fetch(req)
           .then((res) => {
-            if (res && (res.status === 200 || res.type === 'opaque')) {
-              const clone = res.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+            if (res && res.status === 200) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
             }
           })
           .catch(() => {});
         return cached;
       }
-      return fetch(event.request)
+      return fetch(req)
         .then((res) => {
-          if (res && (res.status === 200 || res.type === 'opaque')) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
           }
           return res;
         })

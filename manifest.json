@@ -1,17 +1,37 @@
 {
-  "name": "CleanBox — Hộp Công Cụ Xử Lý Text & File",
+  "name": "CleanBox — Hộp Công Cụ Xử Lý Text & File Sạch",
   "short_name": "CleanBox",
-  "description": "Bộ tiện ích xử lý văn bản, ảnh, PDF, QR, JSON/CSV và đơn vị chạy 100% cục bộ trên trình duyệt.",
+  "description": "24 tiện ích xử lý văn bản, ảnh, PDF, QR/VietQR, JSON/CSV, bảo mật và tệp tin — 100% cục bộ, chạy offline hoàn toàn trên trình duyệt.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#F0F7FF",
   "theme_color": "#0284C7",
   "orientation": "any",
+  "lang": "vi",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230284C7'/%3E%3Cpath d='M48 22a4 4 0 0 0-2-3.46l-12-7a4 4 0 0 0-4 0l-12 7A4 4 0 0 0 16 22v20a4 4 0 0 0 2 3.46l12 7a4 4 0 0 0 4 0l12-7A4 4 0 0 0 48 42Z' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='m16.6 20 15.4 9 15.4-9M32 52V29' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "./assets/favicon-96x96.png",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
