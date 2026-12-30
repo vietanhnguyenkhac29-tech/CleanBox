@@ -61,38 +61,45 @@ jobs:
 
       - name: Generate Android launcher icons from CleanBox logo
         run: |
-          python3 - <<'PY'
-          import os, struct, zlib
-          try:
-              from PIL import Image, ImageDraw
-          except ImportError:
-              import subprocess, sys
-              subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "Pillow"])
-              from PIL import Image, ImageDraw
+          cat > "$RUNNER_TEMP/GenIcons.java" <<'JAVA'
+          import java.awt.*;
+          import java.awt.geom.Ellipse2D;
+          import java.awt.image.BufferedImage;
+          import java.io.File;
+          import javax.imageio.ImageIO;
 
-          src_path = "assets/icon-512.png"
-          img = Image.open(src_path).convert("RGBA")
-          densities = {
-              "mipmap-mdpi": 48,
-              "mipmap-hdpi": 72,
-              "mipmap-xhdpi": 96,
-              "mipmap-xxhdpi": 144,
-              "mipmap-xxxhdpi": 192,
+          public class GenIcons {
+              public static void main(String[] args) throws Exception {
+                  BufferedImage src = ImageIO.read(new File("assets/icon-512.png"));
+                  String[] folders = {"mipmap-mdpi", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi"};
+                  int[] sizes = {48, 72, 96, 144, 192};
+                  for (int i = 0; i < folders.length; i++) {
+                      int s = sizes[i];
+                      File dir = new File("android/app/src/main/res/" + folders[i]);
+                      dir.mkdirs();
+
+                      BufferedImage out = new BufferedImage(s, s, BufferedImage.TYPE_INT_ARGB);
+                      Graphics2D g = out.createGraphics();
+                      g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                      g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+                      g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                      g.drawImage(src, 0, 0, s, s, null);
+                      g.dispose();
+                      ImageIO.write(out, "png", new File(dir, "ic_launcher.png"));
+
+                      BufferedImage round = new BufferedImage(s, s, BufferedImage.TYPE_INT_ARGB);
+                      Graphics2D gr = round.createGraphics();
+                      gr.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                      gr.setClip(new Ellipse2D.Float(0, 0, s, s));
+                      gr.drawImage(out, 0, 0, null);
+                      gr.dispose();
+                      ImageIO.write(round, "png", new File(dir, "ic_launcher_round.png"));
+                  }
+                  System.out.println("Generated launcher icons successfully.");
+              }
           }
-          for folder, size in densities.items():
-              out_dir = os.path.join("android/app/src/main/res", folder)
-              os.makedirs(out_dir, exist_ok=True)
-              resized = img.resize((size, size), Image.LANCZOS)
-              resized.save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
-              # Tạo icon tròn cho launcher hiện đại
-              mask = Image.new("L", (size, size), 0)
-              draw = ImageDraw.Draw(mask)
-              draw.ellipse((0, 0, size - 1, size - 1), fill=255)
-              round_img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-              round_img.paste(resized, (0, 0), mask)
-              round_img.save(os.path.join(out_dir, "ic_launcher_round.png"), "PNG")
-          print("Generated launcher icons successfully.")
-          PY
+          JAVA
+          java "$RUNNER_TEMP/GenIcons.java"
 
       - name: Build & verify APKs for requested releases
         env:
