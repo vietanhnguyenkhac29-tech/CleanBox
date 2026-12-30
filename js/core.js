@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CleanBox v3.2.0 — Core Engine (Shared Helpers, Router, Storage, Zip, UI)
+   CleanBox v3.2.1 — Core Engine (Shared Helpers, Router, Storage, Zip, UI)
    ========================================================================== */
 (function () {
   "use strict";
@@ -325,9 +325,14 @@
   }
 
   /* -------------------- IMAGE LOADER AN TOÀN (CÓ onerror) -------------------- */
+  function isImageFile(file) {
+    if (!file) return false;
+    return (file.type && file.type.startsWith("image/")) || /\.(png|jpe?g|webp|gif|bmp|svg|avif)$/i.test(file.name || "");
+  }
+
   function loadImageFile(file) {
     return new Promise((resolve, reject) => {
-      if (!file || (!file.type.startsWith("image/") && !/\.(png|jpe?g|webp|gif|bmp|svg|avif)$/i.test(file.name || ""))) {
+      if (!isImageFile(file)) {
         return reject(new Error("File không phải định dạng ảnh hợp lệ"));
       }
       const url = URL.createObjectURL(file);
@@ -622,11 +627,19 @@
 
   function initTheme() {
     const saved = safeStorage.get("cleanbox-theme");
-    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-    if (saved === "dark" || (!saved && prefersDark)) {
+    const mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+    if (saved === "dark" || (!saved && mq && mq.matches)) {
       document.documentElement.classList.add("dark");
     }
     updateThemeIcon();
+    if (mq && typeof mq.addEventListener === "function") {
+      mq.addEventListener("change", (e) => {
+        if (!safeStorage.get("cleanbox-theme")) {
+          document.documentElement.classList.toggle("dark", e.matches);
+          updateThemeIcon();
+        }
+      });
+    }
     document.getElementById("theme-toggle")?.addEventListener("click", () => {
       const isDark = document.documentElement.classList.toggle("dark");
       safeStorage.set("cleanbox-theme", isDark ? "dark" : "light");
@@ -683,7 +696,11 @@
     if (targetId === "home") renderHome();
     updateBottomNav();
     closeDrawer();
-    window.scrollTo({ top: 0, behavior: "instant" });
+    try {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    } catch {
+      window.scrollTo(0, 0);
+    }
   }
 
   function buildNavMarkup(filterText = "") {
@@ -1071,6 +1088,7 @@
     downloadText,
     downloadFrom,
     createHistory,
+    isImageFile,
     loadImageFile,
     exportCanvas,
     mimeToExt,

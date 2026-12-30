@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CleanBox v3.2.0 — Nhóm 3: Tiện ích & Dữ liệu (7 công cụ)
+   CleanBox v3.2.1 — Nhóm 3: Tiện ích & Dữ liệu (7 công cụ)
    ========================================================================== */
 (function () {
   "use strict";
@@ -333,6 +333,7 @@
   }
 
   function locateJsonError(raw, errMsg) {
+    if (/\(line\s+\d+\s+column\s+\d+\)/i.test(errMsg)) return errMsg;
     const m = /position\s+(\d+)/i.exec(errMsg);
     if (!m) return errMsg;
     const pos = parseInt(m[1], 10);
@@ -591,7 +592,9 @@
       if (vn) vn.textContent = now.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
     };
     tick();
-    setInterval(tick, 1000);
+    setInterval(() => {
+      if (!document.hidden && window.CB.state.currentTool === "date-time") tick();
+    }, 1000);
 
     document.getElementById("dt-use-now")?.addEventListener("click", () => {
       tsInput.value = Math.floor(Date.now() / 1000);

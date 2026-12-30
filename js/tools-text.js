@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CleanBox v3.2.0 — Nhóm 1: Công cụ Văn bản (8 công cụ)
+   CleanBox v3.2.1 — Nhóm 1: Công cụ Văn bản (8 công cụ)
    ========================================================================== */
 (function () {
   "use strict";
@@ -789,10 +789,10 @@
      ======================================================================== */
   const WORD_LIST = [
     "bien","may","song","gio","nang","troi","cay","hoa","la","suoi","nui","dao",
-    "sao","trang","dem","sang","mua","thu","dong","xuan","xanh","trang","vang","tim",
+    "sao","trang","dem","sang","mua","thu","dong","xuan","xanh","hong","vang","tim",
     "bac","dong","sat","da","cat","khoa","cua","den","sach","but","ban","ghe",
     "nha","pho","duong","cau","thuyen","tau","xe","chim","ca","meo","cho","ngua",
-    "su","tu","ho","bao","rong","hac","yen","sen","cuc","mai","dao","truc",
+    "su","tu","ho","bao","rong","hac","yen","sen","cuc","mai","man","truc",
     "khoe","vui","an","binh","nhanh","manh","ben","vung","thong","minh","tot","lanh",
     "sky","wave","code","blue","mint","star","cloud","stone","leaf","wind","core","lock"
   ];

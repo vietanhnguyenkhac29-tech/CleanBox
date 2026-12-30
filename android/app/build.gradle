@@ -1,0 +1,75 @@
+plugins {
+    id 'com.android.application'
+}
+
+def cbVersionCode = (project.findProperty('cbVersionCode') ?: '321').toInteger()
+def cbVersionName = (project.findProperty('cbVersionName') ?: '3.2.1').toString()
+def cbAllowOnlineCdn = (project.findProperty('cbAllowOnlineCdn') ?: 'false').toBoolean()
+
+def keystorePath = System.getenv('CB_KEYSTORE_PATH')
+def keystorePassword = System.getenv('CB_KEYSTORE_PASSWORD')
+def keyAliasEnv = System.getenv('CB_KEY_ALIAS')
+def keyPasswordEnv = System.getenv('CB_KEY_PASSWORD')
+def hasReleaseKey = keystorePath && new File(keystorePath).exists() && keystorePassword && keyAliasEnv && keyPasswordEnv
+
+android {
+    namespace 'vn.cleanbox.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'vn.cleanbox.app'
+        minSdk 21
+        targetSdk 35
+        versionCode cbVersionCode
+        versionName cbVersionName
+        buildConfigField 'boolean', 'ALLOW_ONLINE_CDN', cbAllowOnlineCdn.toString()
+        resValue 'string', 'app_name', 'CleanBox'
+    }
+
+    signingConfigs {
+        release {
+            if (hasReleaseKey) {
+                storeFile file(keystorePath)
+                storePassword keystorePassword
+                keyAlias keyAliasEnv
+                keyPassword keyPasswordEnv
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig hasReleaseKey ? signingConfigs.release : signingConfigs.debug
+        }
+        debug {
+            applicationIdSuffix '.debug'
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packaging {
+        resources {
+            excludes += ['/META-INF/{AL2.0,LGPL2.1}']
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.webkit:webkit:1.12.1'
+}

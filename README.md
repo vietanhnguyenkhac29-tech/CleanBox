@@ -13,7 +13,8 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/Phiên_bản-v3.2.0-0284C7?style=flat-square" alt="Version" />
+    <img src="https://img.shields.io/badge/Phiên_bản-v3.2.1-0284C7?style=flat-square" alt="Version" />
+    <img src="https://img.shields.io/badge/Android-APK_Offline-10B981?style=flat-square" alt="Android APK" />
     <img src="https://img.shields.io/badge/Hoạt_động-100%25_Offline-10B981?style=flat-square" alt="Offline Ready" />
     <img src="https://img.shields.io/badge/CDN-Zero_CDN-0D9488?style=flat-square" alt="Zero CDN" />
     <img src="https://img.shields.io/badge/Xử_lý-Client--side-0EA5E9?style=flat-square" alt="Client-side" />
@@ -25,15 +26,22 @@
 
 ## ✨ Giới thiệu
 
-**CleanBox v3.2.0** là bộ hộp công cụ web đa năng chạy hoàn toàn cục bộ trên trình duyệt — **không cần Internet, không phụ thuộc CDN bên thứ ba, không quảng cáo và không gửi dữ liệu ra máy chủ**.
+**CleanBox v3.2.1** là bộ hộp công cụ web &amp; ứng dụng Android (APK) đa năng chạy hoàn toàn cục bộ — **không cần Internet, không phụ thuộc CDN bên thứ ba, không quảng cáo và không gửi dữ liệu ra máy chủ**.
 
 Toàn bộ giao diện CSS, thư viện PDF (`jsPDF`), thư viện QR (`QRCodeJS`) và biểu tượng PWA đều được đóng gói cục bộ trong repo. Bạn có thể mở trực tiếp `index.html` hoặc cài như ứng dụng PWA để dùng ngay cả khi mất mạng.
 
 ---
 
-## 🎯 Điểm mới nổi bật ở v3.2.0
+## 🎯 Điểm mới ở v3.2.1
 
-- **Offline 100% thật sự (Zero CDN):** Đã loại bỏ hoàn toàn Tailwind Play CDN, Google Fonts và CDN ngoài; toàn bộ asset được đóng gói local trong `assets/` và `vendor/` và pre-cache bởi `sw.js` (`cleanbox-cache-v3.2.0`).
+- **Tối ưu mượt mà 60–120fps:** Loại bỏ `background-attachment: fixed` và cắt giảm hơn 90% lớp GPU `backdrop-filter` dư thừa trên 24 thẻ trang chủ (chỉ giữ glass blur nhẹ cho header/bottom dock/modal); thêm `@media (hover: hover)` chống dính hover trên màn hình cảm ứng và `prefers-reduced-transparency`.
+- **Tối ưu xử lý ảnh thời gian thực:** Chuyển **Che mờ nhạy cảm** sang preview-canvas (`rAF` + fallback Blur cho Safari/WebView cũ), **Cắt & Xoay ảnh** xoay preview mượt rồi tái tạo gốc khi xuất, **Ghép ảnh** có polyfill `roundRect` + `rAF`, sửa rò rỉ bộ nhớ `ObjectURL` ở Watermark/EXIF và chặn vòng lặp vô hạn khi gặp JPEG hỏng.
+- **Tương thích mọi thiết bị & màn hình:** Thêm `touch-action: none` cho `#picker-canvas`/`#crop-canvas`/`#redact-canvas`, `safe-area-inset` đủ 4 cạnh (Dynamic Island, tai thỏ, màn hình ngang, gập), chấp nhận ảnh không có MIME trên một số trình quản lý file Android, tự đồng bộ Dark Mode theo hệ thống, tạm dừng đồng hồ Unix khi ẩn tab.
+- **Phát hành Android APK chính thức:** Bổ sung ứng dụng Android WebView (`WebViewAssetLoader` `https://appassets.androidplatform.net/` — offline 100%, hỗ trợ đầy đủ Web Crypto SHA-256/512, chọn file, lưu tệp vào `Downloads/`, nút Back Android & thanh trạng thái Light/Dark) kèm workflow GitHub Actions tự động build APK.
+
+## ✨ Điểm mới nổi bật từ v3.2.0
+
+- **Offline 100% thật sự (Zero CDN):** Đã loại bỏ hoàn toàn Tailwind Play CDN, Google Fonts và CDN ngoài; toàn bộ asset được đóng gói local trong `assets/` và `vendor/` và pre-cache bởi `sw.js` (`cleanbox-cache-v3.2.1`).
 - **Giao diện Celestial Aurora &amp; Responsive hoàn chỉnh:** Phối màu đa lớp đồng bộ theo logo mới (Azure / Indigo / Glacial Teal), Glassmorphism, Bento Grid 2 cột trên điện thoại, Floating Glass Bottom Dock (icon SVG + `safe-area`), chống zoom iOS Safari (`16px` input trên mobile).
 - **Kiến trúc module hóa sạch sẽ:** Tách khỏi file monolith 5.000 dòng thành các module rõ ràng (`js/core.js`, `js/tools-text.js`, `js/tools-image.js`, `js/tools-util.js`, `assets/styles.css`), loại bỏ toàn bộ inline `onclick`/`oninput`.
 - **UI/UX hiện đại &amp; trực quan:**
@@ -96,7 +104,7 @@ CleanBox/
 ├── index.html              # App shell sạch (không CDN, không inline JS)
 ├── favicon.ico             # Favicon chuẩn cho trình duyệt
 ├── manifest.json           # Cấu hình PWA (PNG 96/180/192/512)
-├── sw.js                   # Service Worker v3.2.0 (pre-cache toàn bộ asset local)
+├── sw.js                   # Service Worker v3.2.1 (pre-cache toàn bộ asset local)
 ├── README.md
 ├── assets/
 │   ├── styles.css          # Design system thuần CSS + Dark Mode + Responsive

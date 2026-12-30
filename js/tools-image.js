@@ -1,10 +1,10 @@
 /* ==========================================================================
-   CleanBox v3.2.0 — Nhóm 2: Công cụ Ảnh & PDF (9 công cụ)
+   CleanBox v3.2.1 — Nhóm 2: Công cụ Ảnh & PDF (9 công cụ)
    ========================================================================== */
 (function () {
   "use strict";
   const {
-    escapeHtml, formatBytes, toast, copyText, downloadBlob, loadImageFile,
+    escapeHtml, formatBytes, toast, copyText, downloadBlob, isImageFile, loadImageFile,
     exportCanvas, mimeToExt, setupDropzone, createZipBlob, sanitizeFilename,
     registerImageReceiver, sendImageTo
   } = window.CB;
@@ -153,7 +153,7 @@
     };
 
     const handleFiles = async (files) => {
-      const imgs = files.filter((f) => f.type.startsWith("image/"));
+      const imgs = files.filter(isImageFile);
       if (!imgs.length) { toast("Không có tệp ảnh hợp lệ", "warning"); return; }
       const q = parseInt(qInput.value, 10) / 100;
       const mime = fmtSel.value;
@@ -340,7 +340,7 @@
     const addFiles = async (files) => {
       let added = 0;
       for (const f of files) {
-        if (!f.type.startsWith("image/")) continue;
+        if (!isImageFile(f)) continue;
         try {
           const loaded = await loadImageFile(f);
           pages.push({ id: Math.random(), name: loaded.name, size: loaded.size, url: loaded.url, img: loaded.img, rot: 0 });
@@ -476,24 +476,28 @@
     let baseImg = null, baseName = "anh-cat", baseUrl = null;
     let rot90 = 0, freeAngle = 0, flipH = 1, flipV = 1;
     let srcCanvas = document.createElement("canvas");
-    let aspect = 0, scale = 1;
+    let aspect = 0, scale = 1, srcScale = 1, rafCrop = 0;
     let rect = { x: 0, y: 0, w: 100, h: 100 };
     let drag = null;
 
-    const rebuildSource = (resetBox = false) => {
+    const rebuildSource = (resetBox = false, fullRes = false) => {
       if (!baseImg) return;
       const totalRad = ((rot90 + freeAngle) * Math.PI) / 180;
       const nw = baseImg.naturalWidth, nh = baseImg.naturalHeight;
+      const prevScale = fullRes ? 1 : Math.min(1, 1400 / Math.max(nw, nh));
+      srcScale = prevScale;
+      const sw = Math.max(1, Math.round(nw * prevScale));
+      const sh = Math.max(1, Math.round(nh * prevScale));
       const cos = Math.abs(Math.cos(totalRad)), sin = Math.abs(Math.sin(totalRad));
-      srcCanvas.width = Math.max(1, Math.round(nw * cos + nh * sin));
-      srcCanvas.height = Math.max(1, Math.round(nw * sin + nh * cos));
+      srcCanvas.width = Math.max(1, Math.round(sw * cos + sh * sin));
+      srcCanvas.height = Math.max(1, Math.round(sw * sin + sh * cos));
       const sctx = srcCanvas.getContext("2d");
       sctx.clearRect(0, 0, srcCanvas.width, srcCanvas.height);
       sctx.save();
       sctx.translate(srcCanvas.width / 2, srcCanvas.height / 2);
       sctx.rotate(totalRad);
       sctx.scale(flipH, flipV);
-      sctx.drawImage(baseImg, -nw / 2, -nh / 2);
+      sctx.drawImage(baseImg, -sw / 2, -sh / 2, sw, sh);
       sctx.restore();
       if (resetBox) resetCropRect();
       draw();
@@ -671,7 +675,8 @@
     angleEl.addEventListener("input", () => {
       freeAngle = parseInt(angleEl.value, 10) || 0;
       angleVal.textContent = freeAngle + "°";
-      rebuildSource(false);
+      cancelAnimationFrame(rafCrop);
+      rafCrop = requestAnimationFrame(() => rebuildSource(false, false));
     });
 
     document.querySelectorAll(".crop-aspect-btn").forEach((btn) => {
@@ -685,13 +690,28 @@
 
     document.getElementById("crop-export")?.addEventListener("click", () => {
       if (!baseImg || rect.w < 1 || rect.h < 1) return;
-      const outW = parseInt(document.getElementById("crop-out-w")?.value, 10) || Math.round(rect.w);
-      const outH = parseInt(document.getElementById("crop-out-h")?.value, 10) || Math.round(rect.h);
+      const inv = 1 / (srcScale || 1);
+      const sx = Math.round(rect.x * inv), sy = Math.round(rect.y * inv);
+      const sw = Math.max(1, Math.round(rect.w * inv)), sh = Math.max(1, Math.round(rect.h * inv));
+      const outW = parseInt(document.getElementById("crop-out-w")?.value, 10) || sw;
+      const outH = parseInt(document.getElementById("crop-out-h")?.value, 10) || sh;
       const mime = document.getElementById("crop-format").value;
+      // Tái tạo ảnh xoay ở độ phân giải gốc khi xuất để giữ độ nét tối đa
+      const totalRad = ((rot90 + freeAngle) * Math.PI) / 180;
+      const nw = baseImg.naturalWidth, nh = baseImg.naturalHeight;
+      const cos = Math.abs(Math.cos(totalRad)), sin = Math.abs(Math.sin(totalRad));
+      const fullSrc = document.createElement("canvas");
+      fullSrc.width = Math.max(1, Math.round(nw * cos + nh * sin));
+      fullSrc.height = Math.max(1, Math.round(nw * sin + nh * cos));
+      const fsctx = fullSrc.getContext("2d");
+      fsctx.translate(fullSrc.width / 2, fullSrc.height / 2);
+      fsctx.rotate(totalRad);
+      fsctx.scale(flipH, flipV);
+      fsctx.drawImage(baseImg, -nw / 2, -nh / 2);
       const out = document.createElement("canvas");
       out.width = Math.max(1, outW);
       out.height = Math.max(1, outH);
-      out.getContext("2d").drawImage(srcCanvas, rect.x, rect.y, rect.w, rect.h, 0, 0, out.width, out.height);
+      out.getContext("2d").drawImage(fullSrc, sx, sy, sw, sh, 0, 0, out.width, out.height);
       exportCanvas(out, mime, 0.92, `${baseName}-crop-${out.width}x${out.height}.${mimeToExt(mime)}`);
     });
   }
@@ -703,7 +723,7 @@
     const ws = document.getElementById("wm-workspace");
     const canvas = document.getElementById("wm-canvas");
     if (!ws || !canvas) return;
-    let baseImg = null, logoImg = null, baseName = "anh-watermark", rafId = 0;
+    let baseImg = null, baseUrl = null, logoImg = null, logoUrl = null, baseName = "anh-watermark", rafId = 0;
 
     const drawWm = (target) => {
       if (!baseImg) return;
@@ -790,6 +810,8 @@
     const load = async (files) => {
       try {
         const loaded = await loadImageFile(files[0]);
+        if (baseUrl) URL.revokeObjectURL(baseUrl);
+        baseUrl = loaded.url;
         baseImg = loaded.img;
         baseName = loaded.name.replace(/\.[^/.]+$/, "");
         document.getElementById("wm-info").textContent = `${loaded.name} (${baseImg.naturalWidth} × ${baseImg.naturalHeight} px)`;
@@ -802,7 +824,13 @@
 
     document.getElementById("wm-logo-input")?.addEventListener("change", async (e) => {
       if (!e.target.files[0]) return;
-      try { logoImg = (await loadImageFile(e.target.files[0])).img; scheduleRender(); }
+      try {
+        const loaded = await loadImageFile(e.target.files[0]);
+        if (logoUrl) URL.revokeObjectURL(logoUrl);
+        logoUrl = loaded.url;
+        logoImg = loaded.img;
+        scheduleRender();
+      }
       catch (err) { toast(err.message, "error"); }
     });
     document.getElementById("wm-mode")?.addEventListener("change", (e) => {
@@ -833,52 +861,67 @@
     const canvas = document.getElementById("redact-canvas");
     if (!ws || !canvas) return;
     const ctx = canvas.getContext("2d");
-    let baseImg = null, baseName = "anh-da-che", boxes = [], drawing = null, scale = 1;
+    let baseImg = null, baseUrl = null, baseName = "anh-da-che", boxes = [], drawing = null, scale = 1, rafRedact = 0;
+    const prevCanvas = document.createElement("canvas");
+    const supportsCssFilter = (() => {
+      try {
+        const c = document.createElement("canvas").getContext("2d");
+        return c && "filter" in c;
+      } catch { return false; }
+    })();
 
-    const applyMaskToCtx = (targetCtx, srcImg, b) => {
-      const x = Math.max(0, Math.round(b.x)), y = Math.max(0, Math.round(b.y));
-      const w = Math.round(b.w), h = Math.round(b.h);
+    const applyMaskToCtx = (targetCtx, src, srcW, srcH, b, s = 1) => {
+      const x = Math.max(0, Math.round(b.x * s)), y = Math.max(0, Math.round(b.y * s));
+      const w = Math.round(b.w * s), h = Math.round(b.h * s);
       if (w < 2 || h < 2) return;
       if (b.mode === "solid") {
         targetCtx.fillStyle = b.color || "#0f172a";
         targetCtx.fillRect(x, y, w, h);
       } else if (b.mode === "pixelate") {
-        const block = Math.max(4, Math.round(b.strength * (srcImg.naturalWidth / 600)));
+        const block = Math.max(3, Math.round(b.strength * (srcW / 600)));
         const tw = Math.max(1, Math.round(w / block));
         const th = Math.max(1, Math.round(h / block));
         const tmp = document.createElement("canvas");
         tmp.width = tw; tmp.height = th;
-        tmp.getContext("2d").drawImage(srcImg, x, y, w, h, 0, 0, tw, th);
+        tmp.getContext("2d").drawImage(src, x, y, w, h, 0, 0, tw, th);
         targetCtx.save();
         targetCtx.imageSmoothingEnabled = false;
         targetCtx.drawImage(tmp, 0, 0, tw, th, x, y, w, h);
         targetCtx.restore();
-      } else {
+      } else if (supportsCssFilter) {
         targetCtx.save();
         targetCtx.beginPath();
         targetCtx.rect(x, y, w, h);
         targetCtx.clip();
-        targetCtx.filter = `blur(${Math.max(4, b.strength)}px)`;
-        targetCtx.drawImage(srcImg, 0, 0);
+        targetCtx.filter = `blur(${Math.max(3, b.strength * s)}px)`;
+        targetCtx.drawImage(src, 0, 0, srcW, srcH);
+        targetCtx.restore();
+      } else {
+        // Fallback Blur tương thích Safari cũ / Android WebView cũ (downscale + upscale mượt)
+        const factor = Math.max(4, Math.round(b.strength * 0.9));
+        const tw = Math.max(1, Math.round(w / factor));
+        const th = Math.max(1, Math.round(h / factor));
+        const tmp = document.createElement("canvas");
+        tmp.width = tw; tmp.height = th;
+        const tctx = tmp.getContext("2d");
+        tctx.imageSmoothingEnabled = true;
+        tctx.drawImage(src, x, y, w, h, 0, 0, tw, th);
+        targetCtx.save();
+        targetCtx.imageSmoothingEnabled = true;
+        targetCtx.drawImage(tmp, 0, 0, tw, th, x, y, w, h);
         targetCtx.restore();
       }
     };
 
     const render = () => {
-      if (!baseImg) return;
-      const full = document.createElement("canvas");
-      full.width = baseImg.naturalWidth; full.height = baseImg.naturalHeight;
-      const fctx = full.getContext("2d");
-      fctx.drawImage(baseImg, 0, 0);
-      boxes.forEach((b) => applyMaskToCtx(fctx, baseImg, b));
-      if (drawing) applyMaskToCtx(fctx, baseImg, drawing);
-
-      scale = Math.min(1, 780 / full.width, 430 / full.height);
-      canvas.width = Math.round(full.width * scale);
-      canvas.height = Math.round(full.height * scale);
-      ctx.drawImage(full, 0, 0, canvas.width, canvas.height);
-
+      if (!baseImg || !prevCanvas.width) return;
+      canvas.width = prevCanvas.width;
+      canvas.height = prevCanvas.height;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(prevCanvas, 0, 0);
+      boxes.forEach((b) => applyMaskToCtx(ctx, prevCanvas, prevCanvas.width, prevCanvas.height, b, scale));
       if (drawing) {
+        applyMaskToCtx(ctx, prevCanvas, prevCanvas.width, prevCanvas.height, drawing, scale);
         ctx.strokeStyle = "#38bdf8";
         ctx.lineWidth = 2;
         ctx.strokeRect(drawing.x * scale, drawing.y * scale, drawing.w * scale, drawing.h * scale);
@@ -886,12 +929,23 @@
       document.getElementById("redact-count").textContent = `${boxes.length} vùng đã che`;
     };
 
+    const scheduleRender = () => {
+      cancelAnimationFrame(rafRedact);
+      rafRedact = requestAnimationFrame(render);
+    };
+
     const load = async (files) => {
       try {
         const loaded = await loadImageFile(files[0]);
+        if (baseUrl) URL.revokeObjectURL(baseUrl);
+        baseUrl = loaded.url;
         baseImg = loaded.img;
         baseName = loaded.name.replace(/\.[^/.]+$/, "");
         boxes = [];
+        scale = Math.min(1, 780 / baseImg.naturalWidth, 430 / baseImg.naturalHeight);
+        prevCanvas.width = Math.max(1, Math.round(baseImg.naturalWidth * scale));
+        prevCanvas.height = Math.max(1, Math.round(baseImg.naturalHeight * scale));
+        prevCanvas.getContext("2d").drawImage(baseImg, 0, 0, prevCanvas.width, prevCanvas.height);
         document.getElementById("redact-info").textContent = `${loaded.name} — Kéo chuột/chạm tay lên vùng cần che (SĐT, CCCD, khuôn mặt)`;
         ws.classList.remove("hidden");
         render();
@@ -926,13 +980,14 @@
       drawing.y = Math.min(drawing.sy, p.y);
       drawing.w = Math.abs(p.x - drawing.sx);
       drawing.h = Math.abs(p.y - drawing.sy);
-      render();
+      scheduleRender();
     });
     canvas.addEventListener("pointerup", () => {
       if (drawing && drawing.w >= 6 && drawing.h >= 6) boxes.push(drawing);
       drawing = null;
       render();
     });
+    canvas.addEventListener("pointercancel", () => { drawing = null; render(); });
 
     document.getElementById("redact-undo")?.addEventListener("click", () => { boxes.pop(); render(); });
     document.getElementById("redact-clear")?.addEventListener("click", () => { boxes = []; render(); });
@@ -942,7 +997,7 @@
       out.width = baseImg.naturalWidth; out.height = baseImg.naturalHeight;
       const octx = out.getContext("2d");
       octx.drawImage(baseImg, 0, 0);
-      boxes.forEach((b) => applyMaskToCtx(octx, baseImg, b));
+      boxes.forEach((b) => applyMaskToCtx(octx, baseImg, baseImg.naturalWidth, baseImg.naturalHeight, b, 1));
       exportCanvas(out, "image/png", 0.94, `${baseName}-redacted.png`);
     });
   }
@@ -955,12 +1010,27 @@
     const canvas = document.getElementById("stitch-canvas");
     if (!ws || !canvas) return;
     let list = [];
+    let rafStitch = 0;
+
+    const roundRectPath = (ctx, x, y, w, h, r) => {
+      if (typeof ctx.roundRect === "function") {
+        ctx.roundRect(x, y, w, h, r);
+      } else {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+      }
+    };
 
     const drawRoundImg = (ctx, img, x, y, w, h, r) => {
       ctx.save();
       if (r > 0) {
         ctx.beginPath();
-        ctx.roundRect(x, y, w, h, r);
+        roundRectPath(ctx, x, y, w, h, r);
         ctx.clip();
       }
       const sr = img.naturalWidth / img.naturalHeight;
@@ -1029,7 +1099,7 @@
 
     const add = async (files) => {
       for (const f of files) {
-        if (!f.type.startsWith("image/") || list.length >= 6) continue;
+        if (!isImageFile(f) || list.length >= 6) continue;
         try { list.push(await loadImageFile(f)); }
         catch (err) { toast(err.message, "error"); }
       }
@@ -1038,8 +1108,12 @@
     setupDropzone("stitch-dropzone", "stitch-file-input", add, { toolId: "image-stitch" });
     registerImageReceiver("image-stitch", add);
 
+    const scheduleStitch = () => {
+      cancelAnimationFrame(rafStitch);
+      rafStitch = requestAnimationFrame(renderStitch);
+    };
     ["stitch-layout", "stitch-gap", "stitch-radius", "stitch-bg", "stitch-fit"].forEach((id) => {
-      document.getElementById(id)?.addEventListener("input", renderStitch);
+      document.getElementById(id)?.addEventListener("input", scheduleStitch);
       document.getElementById(id)?.addEventListener("change", renderStitch);
     });
     document.getElementById("stitch-swap")?.addEventListener("click", () => { list.reverse(); renderStitch(); });
@@ -1074,6 +1148,7 @@
       if ((marker & 0xff00) !== 0xff00) break;
       if (marker === 0xffda || marker === 0xffd9) break;
       const len = view.getUint16(off + 2, false);
+      if (len < 2) break;
       if (marker === 0xffe1 && off + 10 < view.byteLength) {
         const sig = new TextDecoder().decode(new Uint8Array(buf, off + 4, Math.min(28, len)));
         if (sig.startsWith("Exif")) {
@@ -1096,13 +1171,15 @@
   function initExifRemover() {
     const out = document.getElementById("exif-result");
     if (!out) return;
-    let curFile = null, curImg = null, curName = "anh-sach";
+    let curFile = null, curImg = null, curUrl = null, curName = "anh-sach";
 
     const load = async (files) => {
       const f = files[0];
       if (!f) return;
       try {
         const loaded = await loadImageFile(f);
+        if (curUrl) URL.revokeObjectURL(curUrl);
+        curUrl = loaded.url;
         curFile = f; curImg = loaded.img;
         curName = f.name.replace(/\.[^/.]+$/, "");
         const info = await detectJpegExif(f);

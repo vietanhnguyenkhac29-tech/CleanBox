@@ -1,0 +1,13 @@
+# Android build outputs
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/www/
+android/local.properties
+*.jks
+*.keystore
+dist-apks/
+
+# OS & editor
+.DS_Store
+Thumbs.db
